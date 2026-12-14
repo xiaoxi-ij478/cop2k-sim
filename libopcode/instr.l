@@ -1,9 +1,10 @@
 %{
 #include <iostream>
+#include <algorithm>
+#include <cctype>
 #include <cstring>
 
 #include "libopcode.hpp"
-#include "libopcode_yacc.hpp"
 #include "instr.parser.hpp"
 %}
 
@@ -23,9 +24,7 @@
 
 [A-Z_][A-Z0-9._]* {
     char *newtext = strdup(yytext);
-
-    for (char *i = newtext; *i; i++)
-        *i = tolower(*i);
+    std::transform(newtext, newtext + strlen(newtext), tolower);
 
     yyinstrlval.identifier_v = newtext;
     BEGIN(OPERAND_STATE);
@@ -34,7 +33,10 @@
 
 "@"                             { BEGIN(INITIAL); return '@'; }
 [!,:;]                          { return yyinstrtext[0]; }
-[1-9][0-9]*|0x[0-9a-f]+|0[0-7]* { yyinstrlval.number_v = strtol(yyinstrtext, nullptr, 0); return NUMBER; }
+[1-9][0-9]*|0x[0-9a-f]+|0[0-7]* {
+    yyinstrlval.number_v = strtol(yyinstrtext, nullptr, 0);
+    return NUMBER;
+}
 "//"[^\n]*                      |
 [\t\n\r\v ]+                    ; // ignore
 

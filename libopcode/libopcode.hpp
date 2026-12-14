@@ -14,102 +14,102 @@
 
 namespace COP2K
 {
-    enum class OperandType : unsigned char {
-        NONE,
-        REG_A,
-        REG,
-        REGADDR,
-        IMMED,
-        MEMADDR
+    constexpr unsigned MNEMONIC_MAXLEN = 128;
+    constexpr unsigned DESC_MAXLEN = 128;
+    constexpr unsigned OPCODE_SIZE = 64;
+
+    struct Signal {
+        bool xrd : 1; // external device read
+        bool emwr : 1; // allow write to EM
+        bool emrd : 1; // allow read from EM
+        bool pcoe : 1; // address bus will read from PC
+        bool emen : 1; // connect EM to data bus
+        bool iren : 1; // allow write to uPC & IR
+        bool eint : 1; // clear interrupt status
+        bool elp : 1; // allow write to PC
+        bool maren : 1; // allow write to MAR
+        bool maroe : 1; // address bus will read from MAR
+        bool outen : 1; // data bus will read from OUT
+        bool sten : 1; // data bus will read from ST
+        bool rrd : 1; // data bus will read from R?
+        bool rwr : 1; // allow write to R?
+        bool cn : 1; // carry when calculating
+        bool fen : 1; // store flag into ALU when calculating
+        bool x2 : 1; // with x1 & x0, decide which register allowed to be written
+        bool x1 : 1;
+        bool x0 : 1;
+        bool wen : 1; // allow write to W
+        bool aen : 1; // allow write to A
+        bool s2 : 1; // with s1 & s0, decide ALU function
+        bool s1 : 1;
+        bool s0 : 1;
+
+        void all_pos()
+        {
+            memset(this, true, sizeof(*this));
+        }
+
+        void all_neg()
+        {
+            memset(this, false, sizeof(*this));
+        }
     };
 
-    class Opcode;
-    void parse_instruction_file(FILE *in, Opcode *opcode);
+    struct MicroProgram {
+        unsigned char signal_count;
+        Signal signals[4];
+    };
 
-    class Opcode
+    struct Instruction {
+        bool exist;
+        uint8_t byte;
+        char mnemonic[MNEMONIC_MAXLEN];
+        char desc[DESC_MAXLEN];
+        OperandType srctype, dsttype;
+        uint8_t src, dst;
+        MicroProgram microprogram;
+    };
+
+    class OpcodeMemory;
+    void parse_instruction_file(FILE *in, OpcodeMemory *opcode);
+
+    class OpcodeMemory
     {
         public:
-            struct Instruction {
-                bool exist;
-                unsigned char byte;
-                std::string mnemonic;
-                std::string desc;
-                OperandType src, dst;
-                unsigned char signal_count;
-                std::array<std::bitset<24>, 4> microprogram;
-
-                Instruction() :
-                    exist(false),
-                    byte(0),
-                    src(OperandType::NONE),
-                    dst(OperandType::NONE),
-                    signal_count(0)
-                {
-                    for (std::bitset<24> &i : microprogram)
-                        i.set();
-                }
-
-                void clear()
-                {
-                    exist = false;
-                    byte = 0;
-                    mnemonic.clear();
-                    desc.clear();
-                    src = dst = OperandType::NONE;
-                    signal_count = 0;
-
-                    for (std::bitset<24> &i : microprogram)
-                        i.set();
-                }
-            };
-
-            Opcode()
+            OpcodeMemory()
             {
                 clear();
+            }
+
+            void clear()
+            {
+                for (Instruction &i : instructions) {
+                    i.exist = false;
+                    i.byte = 0;
+                    memset(i.mnemonic, 0, sizeof(i.mnemonic));
+                    memset(i.desc, 0, sizeof(i.desc));
+                    i.srctype = OperandType::NONE = i.srctype = OperandType::NONE;
+                    i.src = i.dst = 0;
+                    i.microprogram.signal_count = 0;
+                    i.microprogram.signals[0].all_pos();
+                    i.microprogram.signals[1].all_pos();
+                    i.microprogram.signals[2].all_pos();
+                    i.microprogram.signals[3].all_pos();
+                }
             }
 
             // WARNING:
             // this function won't do sanity check on the arguments,
             // so make sure all arguments are correct!
-            void add(
-                unsigned char byte,
-                const std::string &mnemonic_raw,
-                const std::string &desc,
-                OperandType src,
-                OperandType dst,
-                const std::array<std::bitset<24>, 4> &microprogram
-            )
+            void add_instruction(const Instruction &instruction)
             {
-                if (instructions.at(byte >> 2).exist)
+                if (instructions.at(instruction.byte >> 2).exist)
                     throw std::logic_error(
-                        std::format("instruction at 0x{:02X} already defined", byte)
+                        std::format("instruction at 0x{:02X} is already defined", byte)
                     );
 
+                instructions.at(byte >> 2) = instruction;
                 instructions.at(byte >> 2).exist = true;
-                std::string mnemonic;
-                std::transform(
-                    mnemonic_raw.cbegin(),
-                    mnemonic_raw.cend(),
-                    std::back_inserter(mnemonic),
-                    toupper
-                );
-#define LOAD(name) instructions.at(byte >> 2).name = name
-                LOAD(byte);
-                LOAD(mnemonic);
-                LOAD(desc);
-                LOAD(src);
-                LOAD(dst);
-                LOAD(microprogram);
-#undef LOAD
-                // *INDENT-OFF*
-                instructions.at(byte >> 2).signal_count = std::count_if(
-                    microprogram.cbegin(),
-                    microprogram.cend(),
-                    [](const std::bitset<24> &i) {
-                        return !i.all();
-                    }
-                );
-                // *INDENT-ON*
             }
 
             void load_instr_txt(FILE *in)
@@ -124,11 +124,6 @@ namespace COP2K
                     throw std::logic_error("instruction @ 0xB8 MUST be _INT_");
             }
 
-            void clear()
-            {
-                for (Instruction &i : instructions)
-                    i.clear();
-            }
 
             const Instruction &get_from_mnemonic(
                 const std::string &mnemonic,
@@ -216,115 +211,11 @@ namespace COP2K
                 return instructions.cend();
             }
 
-            std::string to_string() const
-            {
-                std::ostringstream oss;
-
-                for (const Instruction &i : instructions) {
-                    if (!i.exist)
-                        continue;
-
-                    oss << i.mnemonic;
-
-                    switch (i.src) {
-                        case OperandType::NONE:
-                            break;
-
-                        case OperandType::REG_A:
-                            oss << " A";
-                            break;
-
-                        case OperandType::REG:
-                            oss << " R?";
-                            break;
-
-                        case OperandType::REGADDR:
-                            oss << " @R?";
-                            break;
-
-                        case OperandType::IMMED:
-                            oss << " #II";
-                            break;
-
-                        case OperandType::MEMADDR:
-                            oss << " MM";
-                            break;
-                    }
-
-                    switch (i.dst) {
-                        case OperandType::NONE:
-                            break;
-
-                        case OperandType::REG_A:
-                            oss << ", A";
-                            break;
-
-                        case OperandType::REG:
-                            oss << ", R?";
-                            break;
-
-                        case OperandType::REGADDR:
-                            oss << ", @R?";
-                            break;
-
-                        case OperandType::IMMED:
-                            oss << ", #II";
-                            break;
-
-                        case OperandType::MEMADDR:
-                            oss << ", MM";
-                            break;
-                    }
-
-                    oss << std::format(" @ 0x{:02X}: ", i.byte);
-
-                    if (!i.desc.empty())
-                        oss << "// " << i.desc;
-
-                    oss << std::endl;
-                    unsigned a = 0;
-
-                    for (unsigned char j = 0; j < i.signal_count; j++) {
-                        std::ostringstream oss2;
-#define GET_BIT(pos, name) \
-    if (!i.microprogram.at(j).test(23 - pos)) oss2 << "!" #name " "
-                        GET_BIT(22, emwr);
-                        GET_BIT(21, emrd);
-                        GET_BIT(20, pcoe);
-                        GET_BIT(19, emen);
-                        GET_BIT(18, iren);
-                        GET_BIT(17, eint);
-                        GET_BIT(16, elp);
-                        GET_BIT(15, maren);
-                        GET_BIT(14, maroe);
-                        GET_BIT(13, outen);
-                        GET_BIT(12, sten);
-                        GET_BIT(11, rrd);
-                        GET_BIT(10, rwr);
-                        GET_BIT(9, cn);
-                        GET_BIT(8, fen);
-                        GET_BIT(7, x2);
-                        GET_BIT(6, x1);
-                        GET_BIT(5, x0);
-                        GET_BIT(4, wen);
-                        GET_BIT(3, aen);
-                        GET_BIT(2, s2);
-                        GET_BIT(1, s1);
-                        GET_BIT(0, s0);
-#undef GET_BIT
-                        oss << "    " << a++ << ": "
-                            << oss2.str()
-                            << std::endl;
-                    }
-
-                    oss << ';' << std::endl;
-                }
-
-                return oss.str();
-            }
-
         private:
-            std::array<Instruction, 64> instructions;
+            uint8_t upc;
+            uint8_t ir;
+
+            std::array<Instruction, OPCODE_SIZE> instructions;
     };
 }
 

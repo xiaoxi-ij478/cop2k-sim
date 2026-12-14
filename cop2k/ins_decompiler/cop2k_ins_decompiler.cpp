@@ -70,5 +70,107 @@ int main(int argc, char **argv)
                 um.at(i)
             );
 
-    std::cout << opcode.to_string();
+                std::ostringstream oss;
+
+                for (const Instruction &i : instructions) {
+                    if (!i.exist)
+                        continue;
+
+                    oss << i.mnemonic;
+
+                    switch (i.src) {
+                        case OperandType::NONE:
+                            break;
+
+                        case OperandType::REG_A:
+                            oss << " A";
+                            break;
+
+                        case OperandType::REG:
+                            oss << " R?";
+                            break;
+
+                        case OperandType::REGADDR:
+                            oss << " @R?";
+                            break;
+
+                        case OperandType::IMMED:
+                            oss << " #II";
+                            break;
+
+                        case OperandType::MEMADDR:
+                            oss << " MM";
+                            break;
+                    }
+
+                    switch (i.dst) {
+                        case OperandType::NONE:
+                            break;
+
+                        case OperandType::REG_A:
+                            oss << ", A";
+                            break;
+
+                        case OperandType::REG:
+                            oss << ", R?";
+                            break;
+
+                        case OperandType::REGADDR:
+                            oss << ", @R?";
+                            break;
+
+                        case OperandType::IMMED:
+                            oss << ", #II";
+                            break;
+
+                        case OperandType::MEMADDR:
+                            oss << ", MM";
+                            break;
+                    }
+
+                    oss << std::format(" @ 0x{:02X}: ", i.byte);
+
+                    if (!i.desc.empty())
+                        oss << "// " << i.desc;
+
+                    oss << std::endl;
+                    unsigned a = 0;
+
+                    for (unsigned char j = 0; j < i.signal_count; j++) {
+                        std::ostringstream oss2;
+#define GET_BIT(pos, name) \
+    if (!i.microprogram.at(j).test(pos)) oss2 << "!" #name " "
+                        GET_BIT(22, emwr);
+                        GET_BIT(21, emrd);
+                        GET_BIT(20, pcoe);
+                        GET_BIT(19, emen);
+                        GET_BIT(18, iren);
+                        GET_BIT(17, eint);
+                        GET_BIT(16, elp);
+                        GET_BIT(15, maren);
+                        GET_BIT(14, maroe);
+                        GET_BIT(13, outen);
+                        GET_BIT(12, sten);
+                        GET_BIT(11, rrd);
+                        GET_BIT(10, rwr);
+                        GET_BIT(9, cn);
+                        GET_BIT(8, fen);
+                        GET_BIT(7, x2);
+                        GET_BIT(6, x1);
+                        GET_BIT(5, x0);
+                        GET_BIT(4, wen);
+                        GET_BIT(3, aen);
+                        GET_BIT(2, s2);
+                        GET_BIT(1, s1);
+                        GET_BIT(0, s0);
+#undef GET_BIT
+                        oss << "    " << a++ << ": "
+                            << oss2.str()
+                            << std::endl;
+                    }
+
+                    oss << ';' << std::endl;
+                }
+
+                return oss.str();
 }

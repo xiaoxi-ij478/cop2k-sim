@@ -1,3 +1,3 @@
 mov a, #0
-org e0h
+org 0e0h
 mov a, #2

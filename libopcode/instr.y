@@ -1,9 +1,10 @@
 %{
+#include <cstdint>
+#include <cstring>
 #include <iostream>
 #include <functional>
 
 #include "libopcode.hpp"
-#include "libopcode_yacc.hpp"
 
 extern int yyinstrlex(void);
 extern int yyinstrlineno;
@@ -11,7 +12,7 @@ extern void yyinstrset_lineno(int);
 extern void yyinstrset_in(FILE *);
 extern FILE *yyinstrin;
 
-static COP2K::Opcode *current_opcode = nullptr;
+static COP2K::OpcodeMemory *current_opcode = nullptr;
 static bool has_error = false;
 
 void yyerror(const char *s)
@@ -21,65 +22,57 @@ void yyerror(const char *s)
 %}
 
 %union {
-    unsigned char number_v;
+    uint8_t number_v;
     char *identifier_v;
+
     struct {
         COP2K::OperandType src, dst;
     } operand_v;
-    struct {
-        unsigned char byte;
-        char *mnemonic;
-        COP2K::OperandType src, dst;
-        struct MicroProgram microprogram;
-    } instruction_v;
-    struct Signals signals_v;
+
+    COP2K::Signal signals_v;
     struct {
         char *name;
         bool val;
     } signal_v;
+
+    COP2K::Instruction instruction_v;
+
     struct {
         unsigned index;
-        struct Signals signal;
+        COP2K::Signal signal;
     } microprogramsignal_v;
-    struct MicroProgram microprogram_v;
+
+    COP2K::MicroProgram microprogram_v;
 }
 
-%token                         OPERAND_REG_A OPERAND_MEMADDR OPERAND_REG OPERAND_IMMED OPERAND_REGADDR
-%token <identifier_v>          IDENTIFIER
-%token <number_v>              NUMBER
-%token                         JUMP_ON_ZERO_MARKER JUMP_ON_CARRY_MARKER
+%token                        OPERAND_REG_A OPERAND_MEMADDR OPERAND_REG OPERAND_IMMED OPERAND_REGADDR
+%token <identifier_v>         IDENTIFIER
+%token <number_v>             NUMBER
+%token                        JUMP_ON_ZERO_MARKER JUMP_ON_CARRY_MARKER
 
-%type <operand_v>              operand
-%type <instruction_v>          instruction
-%type <microprogram_v>         micro_program
-%type <microprogramsignal_v>   micro_program_signal
-%type <signals_v>              signals
-%type <signal_v>               signal
+%type <operand_v>             operand
+%type <instruction_v>         instruction
+%type <microprogram_v>        micro_program
+%type <microprogramsignal_v>  micro_program_signal
+%type <signals_v>             signals
+%type <signal_v>              signal
+
+%destructor { free($$); } IDENTIFIER
+%destructor { free($$.name); } signal
 
 %%
 
 instructions
     : // none
     | instructions instruction {
-        std::array<std::bitset<24>, 4> arr;
-        for (unsigned char i = 0; i < 4; i++)
-            arr.at(i) = $2.microprogram.signals[i].to_bitset();
-
-        current_opcode->add($2.byte, $2.mnemonic, "", $2.src, $2.dst, arr);
-        free($2.mnemonic);
-        $2.mnemonic = nullptr;
-    }
-    | error instruction {
-        // error messages has been printed by their perspective rules
-        has_error = true;
-        yyerrok;
-        yyclearin;
+        current_opcode->add($2);
     }
 ;
 
 instruction
     : IDENTIFIER operand '@' NUMBER ':' micro_program ';' {
-        /* special cases detection:
+        /*
+         * special cases detection:
          * _FATCH_ MUST be at address 0x0
          * _INT_ MUST be at address 0xB8
          * DB, ORG, END, IF, ELSE and ENDIF are special instructions
@@ -164,13 +157,17 @@ instruction
         }
 
         $$.byte = $4;
-        $$.mnemonic = $1;
-        $$.src = $2.src;
-        $$.dst = $2.dst;
+        for (char *i = $1, *j = $$.mnemonic; *i; i++, j++)
+            *j = toupper(*i);
+        $$.desc[0] = 0;
+        $$.srctype = $2.src;
+        $$.dsttype = $2.dst;
         $$.microprogram = $6;
+        free($1);
     }
     | IDENTIFIER operand '@' NUMBER JUMP_ON_ZERO_MARKER ':' micro_program ';' {
-        /* special cases detection:
+        /*
+         * special cases detection:
          * this instruction's (address & 0xC) >> 2 MUST == 1
          * _FATCH_ MUST be at address 0x0
          * _INT_ MUST be at address 0xB8
@@ -245,14 +242,19 @@ instruction
             yyerror("to utilize jump on zero feature, (address & 0xC) >> 2 MUST == 1");
             YYERROR;
         }
+
         $$.byte = $4;
-        $$.mnemonic = $1;
-        $$.src = $2.src;
-        $$.dst = $2.dst;
+        for (char *i = $1, *j = $$.mnemonic; *i; i++, j++)
+            *j = toupper(*i);
+        $$.desc[0] = 0;
+        $$.srctype = $2.src;
+        $$.dsttype = $2.dst;
         $$.microprogram = $7;
+        free($1);
     }
     | IDENTIFIER operand '@' NUMBER JUMP_ON_CARRY_MARKER ':' micro_program ';' {
-        /* special cases detection:
+        /*
+         * special cases detection:
          * this instruction's (address & 0xC) >> 2 MUST == 0
          * _FATCH_ MUST be at address 0x0
          * _INT_ MUST be at address 0xB8
@@ -327,11 +329,21 @@ instruction
             yyerror("to utilize jump on carry feature, (address & 0xC) >> 2 MUST == 0");
             YYERROR;
         }
+
         $$.byte = $4;
-        $$.mnemonic = $1;
-        $$.src = $2.src;
-        $$.dst = $2.dst;
+        for (char *i = $1, *j = $$.mnemonic; *i; i++, j++)
+            *j = toupper(*i);
+        $$.desc[0] = 0;
+        $$.srctype = $2.src;
+        $$.dsttype = $2.dst;
         $$.microprogram = $7;
+        free($1);
+    }
+    | error ';' {
+        // error messages has been printed by their perspective rules
+        has_error = true;
+        yyerrok;
+        yyclearin;
     }
 ;
 
@@ -463,7 +475,13 @@ operand
 
 // we DO ALLOW empty micro program
 micro_program
-    : { $$.clear(); }
+    : {
+        $$.signal_count = 0;
+        $$.signals[0].all_pos();
+        $$.signals[1].all_pos();
+        $$.signals[2].all_pos();
+        $$.signals[3].all_pos();
+    }
     | micro_program micro_program_signal {
         $$ = $1;
 
@@ -492,7 +510,7 @@ micro_program_signal
 
 // and we also ALLOW empty signal
 signals
-    : { $$.clear(); }
+    : { $$.all_pos(); }
     | signals signal {
         $$ = $1;
 
@@ -567,11 +585,11 @@ signals
 
         else {
             yyerror("Invalid signal name");
+            free($2.name);
             YYERROR;
         }
 
         free($2.name);
-        $2.name = nullptr;
     }
 ;
 
@@ -588,7 +606,7 @@ signal
 
 %%
 
-void COP2K::parse_instruction_file(FILE *in, COP2K::Opcode *opcode)
+void COP2K::parse_instruction_file(FILE *in, COP2K::OpcodeMemory *opcode)
 {
     yyinstrset_lineno(1);
     yyinstrset_in(in);
