@@ -185,7 +185,6 @@
 				<Option object_output="obj/parser test" />
 				<Option type="1" />
 				<Option compiler="gcc" />
-				<Option use_console_runner="0" />
 				<Option projectLinkerOptionsRelation="1" />
 				<Option projectIncludeDirsRelation="1" />
 				<Option projectResourceIncludeDirsRelation="1" />
@@ -214,10 +213,6 @@
 			<Option target="AS Debug" />
 			<Option target="AS Release" />
 		</Unit>
-		<Unit filename="as/as_common.hpp">
-			<Option target="lex test" />
-			<Option target="parser test" />
-		</Unit>
 		<Unit filename="as/asm.l">
 			<Option compile="1" />
 			<Option compiler="gcc" use="1" buildCommand="flex -Pyyasm -o$file_dir/$file_name.scanner.cpp $file" />
@@ -232,6 +227,11 @@
 		</Unit>
 		<Unit filename="as/lex.cpp">
 			<Option target="lex test" />
+			<Option target="parser test" />
+		</Unit>
+		<Unit filename="as/lex.hpp">
+			<Option target="lex test" />
+			<Option target="parser test" />
 		</Unit>
 		<Unit filename="as/parser.cpp">
 			<Option target="parser test" />

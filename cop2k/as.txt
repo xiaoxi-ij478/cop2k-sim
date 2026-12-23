@@ -1,32 +1,29 @@
-PROG->INST PROG
+S->PROG
+
+PROG->PROG INST
 PROG->e
 
 INST->LABEL INNERINST nl
 
-LABEL->id : LABEL
+LABEL->LABEL id :
 LABEL->e
 
-INNERINST->id INNERINST'
-INNERINST->INNERINST''
+INNERINST->SINST
+INNERINST->GINST
 INNERINST->e
 
-INNERINST'->equ EXPR
-INNERINST'->GINST
+SINST->id equ EXPR
+SINST->end
+SINST->IFPROG
+SINST->db EXPR
+SINST->org EXPR
 
-INNERINST''->end
-INNERINST''->IFPROG
-INNERINST''->db EXPR
-INNERINST''->org EXPR
+GINST->id
+GINST->id OPER
+GINST->id OPER , OPER
 
-GINST->nl
-GINST->OPER GINST'
-
-GINST'->nl
-GINST'->, OPER nl
-
-IFPROG->if EXPR nl PROG IFPROG'
-IFPROG'->endif
-IFPROG'->else nl PROG endif
+IFPROG->if EXPR nl PROG endif
+IFPROG->if EXPR nl PROG else nl PROG endif
 
 OPER->a
 OPER->r0
@@ -40,33 +37,27 @@ OPER->@r3
 OPER-># EXPR
 OPER->EXPR
 
-EXPR->OREXPR EXPR'
-EXPR'->| OREXPR EXPR'
-EXPR'->e
+EXPR->EXPR | OREXPR
+EXPR->OREXPR
 
-OREXPR->XOREXPR OREXPR'
-OREXPR'->^ XOREXPR OREXPR'
-OREXPR'->e
+OREXPR->OREXPR ^ XOREXPR
+OREXPR->XOREXPR
 
-XOREXPR->ANDEXPR XOREXPR'
-XOREXPR'->& ANDEXPR XOREXPR'
-XOREXPR'->e
+XOREXPR->XOREXPR & ANDEXPR
+XOREXPR->ANDEXPR
 
-ANDEXPR->SHIFTEXPR ANDEXPR'
-ANDEXPR'->< SHIFTEXPR ANDEXPR'
-ANDEXPR'->> SHIFTEXPR ANDEXPR'
-ANDEXPR'->e
+ANDEXPR->ANDEXPR < SHIFTEXPR
+ANDEXPR->ANDEXPR > SHIFTEXPR
+ANDEXPR->SHIFTEXPR
 
-SHIFTEXPR->ADDEXPR SHIFTEXPR'
-SHIFTEXPR'->+ ADDEXPR SHIFTEXPR'
-SHIFTEXPR'->- ADDEXPR SHIFTEXPR'
-SHIFTEXPR'->e
+SHIFTEXPR->SHIFTEXPR + ADDEXPR
+SHIFTEXPR->SHIFTEXPR - ADDEXPR
+SHIFTEXPR->ADDEXPR
 
-ADDEXPR->MULEXPR ADDEXPR'
-ADDEXPR'->* MULEXPR ADDEXPR'
-ADDEXPR'->/ MULEXPR ADDEXPR'
-ADDEXPR'->% MULEXPR ADDEXPR'
-ADDEXPR'->e
+ADDEXPR->ADDEXPR * MULEXPR
+ADDEXPR->ADDEXPR / MULEXPR
+ADDEXPR->ADDEXPR % MULEXPR
+ADDEXPR->MULEXPR
 
 MULEXPR->! MULEXPR
 MULEXPR->- MULEXPR
@@ -77,55 +68,4 @@ NOTEXPR->( EXPR )
 NOTEXPR->$
 NOTEXPR->int
 NOTEXPR->string
-
-first(notexpr) = ( int $ string
-first(mulexpr) = ! - + ( int $ string
-first(addexpr') = * / % e
-first(addexpr) = ! - + ( int $ string
-first(shiftexpr') = + - e
-first(shiftexpr) = ! - + ( int $ string
-first(andexpr') = < > e
-first(andexpr) = ! - + ( int $ string
-first(xorexpr') = & e
-first(xorexpr) = ! - + ( int $ string
-first(orexpr') = ^ e
-first(orexpr) = ! - + ( int $ string
-first(expr') = | e
-first(expr) = ! - + ( int $ string
-first(oper) = a r0 r1 r2 r3 @r0 @r1 @r2 @r3 # ! - + ( int $ string
-first(ifprog') = endif else
-first(ifprog) = if
-first(ginst') = nl ,
-first(ginst) = nl a r0 r1 r2 r3 @r0 @r1 @r2 @r3 # ! - + ( int $ string
-first(innerinst'') = end if db org
-first(innerinst') = equ nl a r0 r1 r2 r3 @r0 @r1 @r2 @r3 # ! - + ( int $ string
-first(innerinst) = id end if db org e
-first(label) = id e
-first(inst) = id end if db org nl
-first(prog) = id end if db org nl e
-
-follow(prog) = # endif else
-follow(inst) = id end if db org nl
-follow(label) = id end if db org nl
-follow(innerinst) = nl
-follow(innerinst') = nl
-follow(innerinst'') = nl
-follow(ginst) = nl
-follow(ginst') = nl
-follow(ifprog) = nl
-follow(ifprog') = nl
-follow(oper) = nl ,
-follow(expr) = nl , )
-follow(expr') = nl , )
-follow(orexpr) = | nl , )
-follow(orexpr') = | nl , )
-follow(xorexpr) = ^ | nl , )
-follow(xorexpr') = ^ | nl , )
-follow(andexpr) = & ^ | nl , )
-follow(andexpr') = & ^ | nl , )
-follow(shiftexpr) = < > & ^ | nl , )
-follow(shiftexpr') = < > & ^ | nl , )
-follow(addexpr) = + - < > & ^ | nl , )
-follow(addexpr') = + - < > & ^ | nl , )
-follow(mulexpr) = * / % + - < > & ^ | nl , )
-follow(notexpr) = * / % + - < > & ^ | nl , )
+NOTEXPR->id

@@ -8,48 +8,48 @@
 #include <utility>
 #include <stdexcept>
 
-#include "as_common.hpp"
+#include "lex.hpp"
 
 struct _AllSymbolType {
     std::string symbol;
-    SymbolType type;
+    TerminalType type;
 };
 
-static const _AllSymbolType all_fixed_symbols[]  = {
-    { "equ",   SymbolType::EQU          },
-    { "end",   SymbolType::END          },
-    { "if",    SymbolType::IF           },
-    { "else",  SymbolType::ELSE         },
-    { "endif", SymbolType::ENDIF        },
-    { "db",    SymbolType::DB           },
-    { "org",   SymbolType::ORG          },
-    { "a",     SymbolType::A            },
-    { "r0",    SymbolType::R0           },
-    { "r1",    SymbolType::R1           },
-    { "r2",    SymbolType::R2           },
-    { "r3",    SymbolType::R3           },
-    { "@r0",   SymbolType::AT_R0        },
-    { "@r1",   SymbolType::AT_R1        },
-    { "@r2",   SymbolType::AT_R2        },
-    { "@r3",   SymbolType::AT_R3        },
-    { "#",     SymbolType::HASH         },
-    { ":",     SymbolType::COLON        },
-    { ",",     SymbolType::COMMA        },
-    { "!",     SymbolType::EXCLAMATION  },
-    { "*",     SymbolType::ASTERISK     },
-    { "/",     SymbolType::SOLIDUS      },
-    { "+",     SymbolType::PLUS         },
-    { "^",     SymbolType::CIRCUMFLEX   },
-    { "&",     SymbolType::AMPERSAND    },
-    { "|",     SymbolType::VERTICAL_BAR },
-    { "<",     SymbolType::LESS_THAN    },
-    { ">",     SymbolType::GREATER_THAN },
-    { "%",     SymbolType::PERCENT      },
-    { "(",     SymbolType::LEFT_PAREN   },
-    { ")",     SymbolType::RIGHT_PAREN  },
-    { "-",     SymbolType::DASH         },
-    { "$",     SymbolType::DOLLAR       },
-    { "\n",    SymbolType::NEWLINE      }
+static const _AllSymbolType all_fixed_symbols[] {
+    { "equ",   TerminalType::EQU          },
+    { "end",   TerminalType::END          },
+    { "if",    TerminalType::IF           },
+    { "else",  TerminalType::ELSE         },
+    { "endif", TerminalType::ENDIF        },
+    { "db",    TerminalType::DB           },
+    { "org",   TerminalType::ORG          },
+    { "a",     TerminalType::A            },
+    { "r0",    TerminalType::R0           },
+    { "r1",    TerminalType::R1           },
+    { "r2",    TerminalType::R2           },
+    { "r3",    TerminalType::R3           },
+    { "@r0",   TerminalType::AT_R0        },
+    { "@r1",   TerminalType::AT_R1        },
+    { "@r2",   TerminalType::AT_R2        },
+    { "@r3",   TerminalType::AT_R3        },
+    { "#",     TerminalType::HASH         },
+    { ":",     TerminalType::COLON        },
+    { ",",     TerminalType::COMMA        },
+    { "!",     TerminalType::EXCLAMATION  },
+    { "*",     TerminalType::ASTERISK     },
+    { "/",     TerminalType::SOLIDUS      },
+    { "+",     TerminalType::PLUS         },
+    { "^",     TerminalType::CIRCUMFLEX   },
+    { "&",     TerminalType::AMPERSAND    },
+    { "|",     TerminalType::VERTICAL_BAR },
+    { "<",     TerminalType::LESS_THAN    },
+    { ">",     TerminalType::GREATER_THAN },
+    { "%",     TerminalType::PERCENT      },
+    { "(",     TerminalType::LEFT_PAREN   },
+    { ")",     TerminalType::RIGHT_PAREN  },
+    { "-",     TerminalType::DASH         },
+    { "$",     TerminalType::DOLLAR       },
+    { "\n",    TerminalType::NEWLINE      }
 };
 
 static inline bool is_idbeginchar(int i)
@@ -264,15 +264,15 @@ void Lex::state_switch()
             break;
 
         case State::ERROR:
-            if (!ispunct(current_char) && !isspace(current_char))
-                break;
-
-            _symbols.emplace_back(SymbolType::UNDEFINED, SymbolValType(), _current_line);
-            _error_lines.insert(_current_line);
-            state = State::BEGIN;
-            buffer.clear();
-            in_file.unget();
-            break;
+            throw ParseError("unexpected characters", _current_line);
+//            if (!ispunct(current_char) && !isspace(current_char))
+//                break;
+//
+//            _error_lines.insert(_current_line);
+//            state = State::BEGIN;
+//            buffer.clear();
+//            in_file.unget();
+//            break;
     }
 }
 
@@ -288,15 +288,13 @@ void Lex::end_proc()
     has_new_symbol = true;
 
     if (isdigit(buffer.front())) {
-        _symbols.emplace_back(
-            SymbolType::INTEGER,
-            strtoul(buffer.c_str(), nullptr, 0),
-            _current_line
+        _symbols.push_back(
+            Terminal{ TerminalType::INTEGER, strtoul(buffer.c_str(), nullptr, 0), _current_line }
         );
 
     } else if (buffer.front() == '\'' || buffer.front() == '"') {
         buffer.erase(buffer.cbegin());
-        _symbols.emplace_back(SymbolType::STRING, buffer, _current_line);
+        _symbols.push_back(Terminal{ TerminalType::STRING, buffer, _current_line });
 
     } else {
         for (const _AllSymbolType &i : all_fixed_symbols) {
@@ -304,7 +302,7 @@ void Lex::end_proc()
                 continue;
 
             is_keyword = true;
-            _symbols.emplace_back(i.type, SymbolValType(), _current_line);
+            _symbols.push_back(Terminal{ i.type, TerminalValType{  }, _current_line });
 
             if (b == "\n") // let NEWLINE be the last token of a line
                 _current_line++;
@@ -314,7 +312,9 @@ void Lex::end_proc()
         }
 
         if (!is_keyword)
-            _symbols.emplace_back(SymbolType::IDENTIFIER, buffer, _current_line);
+            _symbols.push_back(
+                Terminal{ TerminalType::IDENTIFIER, buffer, _current_line }
+            );
     }
 
 out:
@@ -332,6 +332,8 @@ bool Lex::next_symbol()
         if (!in_file.get(current_char)) {
             // EOF
             end_proc();
+            // ensure at least one symbol if EOF is all
+            _symbols.push_back(Terminal{ TerminalType::SEOF, "", _current_line });
             _stop_requested = true;
             return false;
         }
@@ -345,53 +347,4 @@ bool Lex::next_symbol()
 
     has_new_symbol = false;
     return true;
-}
-
-int main(int argc, char *argv[])
-{
-    std::ifstream ifs(argv[1]);
-    Lex lex(ifs);
-
-    unsigned last_line = 1;
-
-    for (const Symbol &i : lex) {
-        if (i.line != last_line) {
-            last_line = i.line;
-            std::cout << std::endl;
-        }
-
-        if (i.type == SymbolType::UNDEFINED) {
-            std::cout << "LexicalError,";
-            continue;
-        }
-
-        std::cout << "<" << static_cast<unsigned>(i.type) << ",";
-
-        switch (i.type) {
-            case SymbolType::INTEGER:
-                std::cout << std::get<unsigned long>(i.val);
-                break;
-
-            case SymbolType::IDENTIFIER:
-            case SymbolType::STRING:
-                std::cout << std::get<std::string>(i.val);
-                break;
-
-            default:
-                std::cout << "-";
-                break;
-        }
-
-        std::cout << ">,";
-    }
-
-    std::cout << std::endl;
-
-    if (!lex.error_lines().empty())
-        std::cout << "LexicalError(s) on line(s) ";
-
-    for (unsigned i : lex.error_lines())
-        std::cout << i << ",";
-
-    std::cout << std::endl;
 }
