@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # WARNING: BADLY WRITTEN SCRIPT
+# i added some documentation to ease reading (including me as well.......)
 import collections
 import pprint
 import enum
@@ -83,8 +84,18 @@ class GeneratorParseState:
         r.position += 1
         return r
 
+# a class to reorder states
+orders=[]
+class Order:
+    def __init__(self):
+        self.id = -1
+    def __str__(self):return f'Order {self.id}'
+    __repr__=__str__
+    def __index__(self):return self.id
+
 class State:
     def __init__(self, id, g=None, og=None):
+        assert isinstance(id,Order)
         self.id = id
         self.gens = g or []
         self.orig_gens = og or []
@@ -95,6 +106,7 @@ class State:
 
         # do not check id because only generators matter
         return self.gens == other.gens
+
 @enum.global_enum
 class Terminals(enum.Enum):
     IDENTIFIER = enum.auto()
@@ -134,6 +146,7 @@ class Terminals(enum.Enum):
     DOLLAR = enum.auto()
     STRING = enum.auto()
     NEWLINE = enum.auto()
+    EOF = enum.auto()
 
 S = NonTerminal("S")
 PROG = NonTerminal("PROG")
@@ -215,131 +228,182 @@ NOTEXPR.add_generator(Generator("NOTEXPR", [STRING]))
 NOTEXPR.add_generator(Generator("NOTEXPR", [IDENTIFIER]))
 
 # here, `None' means ε
-def first(nonterm):
+def _first(nonterm):
+    # terminal's FIRST is itself
     if isinstance(nonterm, Terminals):
         return [nonterm]
     ret = []
     while True:
+        # repeat until its size do not grow
         retsiz=len(ret)
         for gen in nonterm.generators:
             e = collections.deque(gen.elements)
+            # if it can expand to e, e will belong to its first
             if not e:
                 if None not in ret:
                     ret.append(None)
+            # find each symbol's first from left
             while e:
                 sym = e.popleft()
+                # if currently leftmost symbol is itself, check if it can be removed
                 if sym is nonterm:
                     if None not in ret:
+                        # no, stop
                         break
+                    # yes
                     continue
+                # if symbol is terminal, add it and stop
                 if isinstance(e, Terminals):
                     if sym not in ret:
                         ret.append(sym)
                     break
-                f=first(sym)
+                # first the nonterminal's FIRST
+                f=_first(sym)
+                sbreak=True
                 if None in f:
+                    # remove e from FIRST
                     f.remove(None)
-                    for tt in f:
-                        if tt not in ret:
-                            ret.append(tt)
-                else:
-                    for tt in f:
-                        if tt not in ret:
-                            ret.append(tt)
+                    sbreak=False
+                # remove duplicates (not using set because symbols are unhashable)
+                for tt in f:
+                    if tt not in ret:
+                        ret.append(tt)
+                if sbreak:
                     break
         if len(ret)==retsiz:
             break
     return ret
 
-# here, `...' (aka `Ellipsis') means EOF
-def follow(nonterm):
+first_cache={}
+def first(nonterm):
+    if (c:=first_cache.get(nonterm.name)) is not None:
+        return c
+    first_cache[nonterm.name]=_first(nonterm)
+    return first_cache[nonterm.name]
+
+def _follow(nonterm):
+    # only nonterminals have follow
     if isinstance(nonterm, Terminals):
         raise TypeError
 
+    # specifically treat start symbol: it can only follow EOF
     if nonterm is S:
-        return [...]
+        return [EOF]
 
     ret = []
+    # find all occurrences of this nonterminal in generators
     for nt in non_terminals:
+        # ... in the components
         for gen in nt.generators:
+            # we are about to modify component list, so copy one
             e=gen.elements.copy()
             try:
+                # find the nonterminal in the list
                 idx=e.index(nonterm)
             except ValueError:
+                # errr... not found
                 continue
             while True:
                 if idx==len(e)-1:
+                    # it's the last item in the list, add its lefthand symbol's FOLLOW to its own FOLLOW
                     if nt is not nonterm:
-                        for ff in follow(nt):
+                        # ... only if it's not itself (i.e. not A -> ... A)
+                        for ff in _follow(nt):
                             if ff not in ret:
                                 ret.append(ff)
                     break
                 if isinstance(e[idx+1], Terminals):
+                    # the symbol following it is a terminal, so just add it and stop
                     if e[idx+1] not in ret:
                         ret.append(e[idx+1])
                     break
-                f=first(e[idx+1])
+                # now find the nonterminal's FIRST following it
+                f=_first(e[idx+1])
                 if None in f:
+                    # the nonterminal can be removed
+                    # remove e from FIRST
                     f.remove(None)
                     for ff in f:
                         if ff not in ret:
                             ret.append(ff)
+                    # remove it, keep pointer in place
                     del e[idx+1]
                     idx-=1
                 else:
+                    # ... cannot be removed
+                    # stop here
                     for ff in f:
                         if ff not in ret:
                             ret.append(ff)
                     break
     return ret
 
+follow_cache={}
+def follow(nonterm):
+    if (c:=follow_cache.get(nonterm.name)) is not None:
+        return c
+    follow_cache[nonterm.name]=_follow(nonterm)
+    return follow_cache[nonterm.name]
+
 states = []
 def get_closure(gs, ret):
+    # if the generator is already in the return list, stop
     if gs in ret:
         return
 
+    # if it has nothing (in fact equal to a reduction item), stop
     if not gs.generator.elements:
         return
 
+    # if it is a reduction item, stop
     if gs.position == len(gs.generator.elements):
         return
 
+    # get the nonterminal it will read (say it's N)
     sym = gs.generator.get_element(gs.position)
+
+    # if it is a terminal, stop
     if isinstance(sym, Terminals):
         return
 
     for s in sym.generators:
+        # now find N's closure at parse position 0
         n = GeneratorParseState(0, s)
+        # ... but if it's already in the return list, stop
         if n in ret:
             continue
 
         ret.append(n)
+        # recursively find
         get_closure(n, ret)
 
-orders=[]
-class Order:
-    def __init__(self):
-        self.id = -1
-    def __str__(self):return f'Order {self.id}'
-    __repr__=__str__
-    def __index__(self):return self.id
-
 def gen_nonterminal():
+    # queue's structure:
+    # each state can read several symbols, leading to several new states,
+    # so the queue saves every future state a parsed state created,
+    # and each future state is expressed as a list of (parent state, id, symbol queue)
+    # with 'parent state' as the symbol it read when at its parent state,
+    # id as this state's id, and 'symbol queue' as the initial symbol-read
+    # state queue its parent state created.
+    # e.g. after parsing "A -> . b c" and "A -> . c c", we will create a list with
+    # [
+    #   [(A -> . b c, 1, [A -> b . c]), (A -> . c c, 2, [A -> c . c])]
+    # ]
+    # each dictionary will be a potential state, and if it already exists,
+    # we discard it
+    # we fetch generator parse statuses from the tuple's second element
+    # and calculate their closures
     o=Order()
-    queues = collections.deque([{}])
-    queues[0].setdefault(
-        None,
-        (o, collections.deque())
-    )[1].append(
-        GeneratorParseState(0, S.get_generator(0))
-    )
+    queues = collections.deque([[]])
+    queues[0].append(([], o, collections.deque([GeneratorParseState(0, S.get_generator(0))])))
     orders.append(o)
     del o
 
+    # pass 1: create all states
     while queues:
         q = queues.popleft()
 
-        for sym,(my_id,gs_deque) in q.items():
+        for parent_gs,my_id,gs_deque in q:
             new_state = []
             orig_gss=list(gs_deque)
 
@@ -351,54 +415,68 @@ def gen_nonterminal():
 
             st = State(my_id, new_state,orig_gss)
             if st in states:
+                for i in parent_gs:
+                    i.goto_id = states[states.index(st)].id
                 orders.remove(my_id)
                 continue
-
+            for i in parent_gs:
+                i.goto_id = my_id
             states.append(st)
-            nqueue = {}
+            nqueue = []
 
             for i in new_state:
-                if i.position < len(i.generator.elements):
-                    if nqueue.get(i.generator.get_element(i.position).name) is None:
-                        o=Order()
-                        orders.append(o)
-                        nqueue[i.generator.get_element(i.position).name] = (o,collections.deque())
-                    i.goto_id=nqueue[i.generator.get_element(i.position).name][0]
-                    nqueue[i.generator.get_element(i.position).name][1].append(i.gen_next_pos())
+                if i.position >= len(i.generator.elements):
+                    continue
+                has=False
+                for aa in nqueue:
+                    if (
+                        aa[0] and
+                        aa[0][0].position<len(aa[0][0].generator.elements) and
+                        aa[0][0].generator.elements[aa[0][0].position]==i.generator.elements[i.position]
+                    ):
+                        aa[0].append(i)
+                        aa[2].append(i.gen_next_pos())
+                        has=True
+                        break
+                if not has:
+                    o=Order()
+                    orders.append(o)
+                    nqueue.append(([i],o,collections.deque([i.gen_next_pos()])))
 
             queues.append(nqueue)
 
     for i,o in enumerate(orders):
         o.id=i
-    for i in states:
-        new_state=[]
-        gs_deque=collections.deque(i.orig_gens)
-        while gs_deque:
-            gs = gs_deque.popleft()
-            if gs not in new_state:
-                new_state.append(gs)
-                get_closure(gs, gs_deque)
-        nqueue={}
-        for ss in new_state:
-            if ss.position < len(ss.generator.elements):
-                oooo,mmmm=nqueue.setdefault(ss.generator.get_element(ss.position).name,(collections.deque(),collections.deque()))
-                oooo.append(ss)
-                mmmm.append(ss.gen_next_pos())
-        for sym,(orig_gss,gs_deque) in nqueue.items():
-            new_state=[]
-            while gs_deque:
-                gs = gs_deque.popleft()
-                if gs not in new_state:
-                    new_state.append(gs)
-                    get_closure(gs, gs_deque)
-            stid=states[states.index(State(None,new_state))].id
-            for cc in orig_gss:
-                i.gens[i.gens.index(cc)].goto_id=stid
+    # pass 2: connect remaining not-connected generator parse states
+##    for i in states:
+##        new_state=[]
+##        gs_deque=collections.deque(i.orig_gens)
+##        while gs_deque:
+##            gs = gs_deque.popleft()
+##            if gs not in new_state:
+##                new_state.append(gs)
+##                get_closure(gs, gs_deque)
+##        nqueue={}
+##        for ss in new_state:
+##            if ss.position < len(ss.generator.elements):
+##                oooo,mmmm=nqueue.setdefault(ss.generator.get_element(ss.position).name,(collections.deque(),collections.deque()))
+##                oooo.append(ss)
+##                mmmm.append(ss.gen_next_pos())
+##        for sym,(orig_gss,gs_deque) in nqueue.items():
+##            new_state=[]
+##            while gs_deque:
+##                gs = gs_deque.popleft()
+##                if gs not in new_state:
+##                    new_state.append(gs)
+##                    get_closure(gs, gs_deque)
+##            stid=states[states.index(State(None,new_state))].id
+##            for cc in orig_gss:
+##                i.gens[i.gens.index(cc)].goto_id=stid
 
 gen_nonterminal()
 import itertools
-from types import SimpleNamespace as namespace
-symbs=list(i.name for i in itertools.chain(Terminals,[namespace(name='EOF')],non_terminals))
+##from types import SimpleNamespace as namespace
+symbs=list(i.name for i in itertools.chain(Terminals,non_terminals))
 table=[
     ([
         None for _ in symbs
@@ -417,10 +495,7 @@ for s in states:
             table[s.id][symbs.index(gs.generator.elements[gs.position].name)]=f's{int(gs.goto_id)}'
         else:
             for followsymb in follow(globals()[gs.generator.name]):
-                if followsymb is ...:
-                    followsymb='EOF'
-                else:
-                    followsymb=followsymb.name
+                followsymb=followsymb.name
                 add_e=""
                 if not gs.generator.elements:
                     add_e="ε"
@@ -435,7 +510,7 @@ for s in states:
 with open('action.cpp','w') as f:
     for i,t in enumerate(table):
         print('{{','//','state',i,file=f)
-        for s,v in enumerate(t[:len(list(itertools.chain(Terminals,[namespace(name='EOF')])))]):
+        for s,v in enumerate(t[:len(list(itertools.chain(Terminals)))]):
             if not v:
                 print('{','ActionType::ERROR,','ActionDataType{  }','},',file=f)
             elif v[0]=='s':
@@ -454,11 +529,10 @@ with open('action.cpp','w') as f:
             elif v=='ACC':
                 print('{','ActionType::ACCEPT,','ActionDataType{  }','},',file=f)
         print('}},',file=f)
-print('-------------------------')
 with open('goto.cpp','w') as f:
     for i,t in enumerate(table):
         print('{{','//','state',i,file=f)
-        for s,v in enumerate(t[len(list(itertools.chain(Terminals,[namespace(name='EOF')]))):]):
+        for s,v in enumerate(t[len(list(itertools.chain(Terminals))):]):
             if not v:
                 print('{','ActionType::ERROR,','ActionDataType{  }','},',file=f)
             elif v[0]=='s':
