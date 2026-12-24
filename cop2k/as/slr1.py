@@ -124,9 +124,6 @@ class Terminals(enum.Enum):
     DB = enum.auto()
     ORG = enum.auto()
     END = enum.auto()
-    IF = enum.auto()
-    ELSE = enum.auto()
-    ENDIF = enum.auto()
     HASH = enum.auto()
     COLON = enum.auto()
     COMMA = enum.auto()
@@ -155,7 +152,6 @@ LABEL = NonTerminal("LABEL")
 INNERINST = NonTerminal("INNERINST")
 SINST = NonTerminal("SINST")
 GINST = NonTerminal("GINST")
-IFPROG = NonTerminal("IFPROG")
 OPER = NonTerminal("OPER")
 EXPR = NonTerminal("EXPR")
 OREXPR = NonTerminal("OREXPR")
@@ -167,8 +163,8 @@ MULEXPR = NonTerminal("MULEXPR")
 NOTEXPR = NonTerminal("NOTEXPR")
 
 non_terminals = [
-    S, PROG, INST, LABEL, INNERINST, SINST, GINST, IFPROG, OPER, EXPR, OREXPR, XOREXPR,
-    ANDEXPR, SHIFTEXPR, ADDEXPR, MULEXPR, NOTEXPR
+    S, PROG, INST, LABEL, INNERINST, SINST, GINST, OPER, EXPR, OREXPR,
+    XOREXPR, ANDEXPR, SHIFTEXPR, ADDEXPR, MULEXPR, NOTEXPR
 ]
 
 S.add_generator(Generator("S", [PROG]))
@@ -182,14 +178,12 @@ INNERINST.add_generator(Generator("INNERINST", [GINST]))
 INNERINST.add_generator(Generator("INNERINST", []))
 SINST.add_generator(Generator("SINST", [IDENTIFIER, EQU, EXPR]))
 SINST.add_generator(Generator("SINST", [END]))
-SINST.add_generator(Generator("SINST", [IFPROG]))
+SINST.add_generator(Generator("SINST", [DB, STRING]))
 SINST.add_generator(Generator("SINST", [DB, EXPR]))
 SINST.add_generator(Generator("SINST", [ORG, EXPR]))
 GINST.add_generator(Generator("GINST", [IDENTIFIER]))
 GINST.add_generator(Generator("GINST", [IDENTIFIER, OPER]))
 GINST.add_generator(Generator("GINST", [IDENTIFIER, OPER, COMMA, OPER]))
-IFPROG.add_generator(Generator("IFPROG", [IF, EXPR, NEWLINE, PROG, ENDIF]))
-IFPROG.add_generator(Generator("IFPROG", [IF, EXPR, NEWLINE, PROG, ELSE, NEWLINE, PROG, ENDIF]))
 OPER.add_generator(Generator("OPER", [A]))
 OPER.add_generator(Generator("OPER", [R0]))
 OPER.add_generator(Generator("OPER", [R1]))
@@ -201,6 +195,8 @@ OPER.add_generator(Generator("OPER", [AT_R2]))
 OPER.add_generator(Generator("OPER", [AT_R3]))
 OPER.add_generator(Generator("OPER", [HASH, EXPR]))
 OPER.add_generator(Generator("OPER", [EXPR]))
+OPER.add_generator(Generator("OPER", [HASH, IDENTIFIER]))
+OPER.add_generator(Generator("OPER", [IDENTIFIER]))
 EXPR.add_generator(Generator("EXPR", [EXPR, VERTICAL_BAR, OREXPR]))
 EXPR.add_generator(Generator("EXPR", [OREXPR]))
 OREXPR.add_generator(Generator("OREXPR", [OREXPR, CIRCUMFLEX, XOREXPR]))
@@ -399,7 +395,6 @@ def gen_nonterminal():
     orders.append(o)
     del o
 
-    # pass 1: create all states
     while queues:
         q = queues.popleft()
 
@@ -447,35 +442,9 @@ def gen_nonterminal():
 
     for i,o in enumerate(orders):
         o.id=i
-    # pass 2: connect remaining not-connected generator parse states
-##    for i in states:
-##        new_state=[]
-##        gs_deque=collections.deque(i.orig_gens)
-##        while gs_deque:
-##            gs = gs_deque.popleft()
-##            if gs not in new_state:
-##                new_state.append(gs)
-##                get_closure(gs, gs_deque)
-##        nqueue={}
-##        for ss in new_state:
-##            if ss.position < len(ss.generator.elements):
-##                oooo,mmmm=nqueue.setdefault(ss.generator.get_element(ss.position).name,(collections.deque(),collections.deque()))
-##                oooo.append(ss)
-##                mmmm.append(ss.gen_next_pos())
-##        for sym,(orig_gss,gs_deque) in nqueue.items():
-##            new_state=[]
-##            while gs_deque:
-##                gs = gs_deque.popleft()
-##                if gs not in new_state:
-##                    new_state.append(gs)
-##                    get_closure(gs, gs_deque)
-##            stid=states[states.index(State(None,new_state))].id
-##            for cc in orig_gss:
-##                i.gens[i.gens.index(cc)].goto_id=stid
 
 gen_nonterminal()
 import itertools
-##from types import SimpleNamespace as namespace
 symbs=list(i.name for i in itertools.chain(Terminals,non_terminals))
 table=[
     ([
@@ -505,16 +474,34 @@ for s in states:
                     table[s.id][symbs.index(followsymb)]='ACC'
                 else:
                     if table[s.id][symbs.index(followsymb)] is not None and table[s.id][symbs.index(followsymb)]!='r{'+str(gs.generator)+add_e+'}':
-                        raise Exception
-                    table[s.id][symbs.index(followsymb)]='r{'+str(gs.generator)+add_e+'}'
-with open('action.cpp','w') as f:
+                        print('ambiguity. choose one:')
+                        print('1.',table[s.id][symbs.index(followsymb)])
+                        print('2.','r{'+str(gs.generator)+add_e+'}')
+                        match int(input()):
+                            case 1:
+                                pass
+                            case 2:
+                                table[s.id][symbs.index(followsymb)]='r{'+str(gs.generator)+add_e+'}'
+                            case _:
+                                raise Exception
+                    else:
+                        table[s.id][symbs.index(followsymb)]='r{'+str(gs.generator)+add_e+'}'
+def gen_func_name(s):
+    s=s.replace(' -> ','_from_')
+    s=s.replace(' ','_')
+    return s
+import sys
+with open('parser_data.cpp','w') as f:
+    print('#include "parser.hpp"',file=f)
+    print(file=f)
+    print('std::array<std::array<Action, 39>, 82> ACTION{{',file=f)
     for i,t in enumerate(table):
-        print('{{','//','state',i,file=f)
+        print('    {{','//','state',i,file=f)
         for s,v in enumerate(t[:len(list(itertools.chain(Terminals)))]):
             if not v:
-                print('{','ActionType::ERROR,','ActionDataType{  }','},',file=f)
+                print('        {','ActionType::ERROR,','ActionDataType{  }','},',file=f)
             elif v[0]=='s':
-                print('{','ActionType::SHIFT,',f'{v[1:]}u','},',file=f)
+                print('        {','ActionType::SHIFT,',f'{v[1:]}u','},',file=f)
             elif v[0]=='r':
                 v=v[2:-1]
                 g=[]
@@ -525,21 +512,39 @@ with open('action.cpp','w') as f:
                             g.append(f'TerminalType::{c}')
                         else:
                             g.append(f'NonTerminalType::{c}')
-                print('{','ActionType::REDUCTION,',f'Generator{{ NonTerminalType::{targ},','{',', '.join(g),'} }','},',file=f)
+                print('        {','ActionType::REDUCTION,',f'Generator{{ NonTerminalType::{targ},','{',', '.join(g),f'}}, std::mem_fn(&Parser::_action_{gen_func_name(v.rstrip('ε'))}) }}','},',file=f)
             elif v=='ACC':
-                print('{','ActionType::ACCEPT,','ActionDataType{  }','},',file=f)
-        print('}},',file=f)
-with open('goto.cpp','w') as f:
+                print('        {','ActionType::ACCEPT,','ActionDataType{  }','},',file=f)
+        print('    }},',file=f)
+    print('}};',file=f)
+    print(file=f)
+    print('std::array<std::array<Action, 17>, 82> GOTO{{',file=f)
     for i,t in enumerate(table):
-        print('{{','//','state',i,file=f)
+        print('    {{','//','state',i,file=f)
         for s,v in enumerate(t[len(list(itertools.chain(Terminals))):]):
             if not v:
-                print('{','ActionType::ERROR,','ActionDataType{  }','},',file=f)
+                print('        {','ActionType::ERROR,','ActionDataType{  }','},',file=f)
             elif v[0]=='s':
-                print('{','ActionType::SHIFT,',f'{v[1:]}u','},',file=f)
-        print('}},',file=f)
-##import csv
-##with open('lr0.csv','w',newline='') as cf:
-##    w=csv.writer(cf)
-##    w.writerow(symbs)
-##    w.writerows(table)
+                print('        {','ActionType::SHIFT,',f'{v[1:]}u','},',file=f)
+        print('    }},',file=f)
+    print('}};',file=f)
+with open('action_cb.cpp','w') as f:
+    print('#include "parser.hpp"',file=f)
+    print(file=f)
+    for i in non_terminals:
+        for v in i.generators:
+            print(f'''\
+/// {str(v)}{"ε" if not v.elements else ""}
+NonTerminal Parser::_action_{gen_func_name(str(v))}(
+    const std::vector<GeneratorSymbolType> &
+)
+{{
+    return NonTerminal{{ NonTerminalType::{i.name}, NonTerminalValType{{  }} }};
+}}
+''',file=f)
+with open('action_cb.inl','w') as f:
+    print('// this will be included in the `Parser` class definition',file=f)
+    print(file=f)
+    for i in non_terminals:
+        for v in i.generators:
+            print(f'NonTerminal _action_{gen_func_name(str(v))}(const std::vector<GeneratorSymbolType> &);',file=f)

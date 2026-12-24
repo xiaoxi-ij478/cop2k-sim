@@ -5,90 +5,15 @@
 #include <iterator>
 #include <list>
 #include <set>
-#include <stdexcept>
-#include <string>
-#include <variant>
 
-enum class TerminalType {
-    IDENTIFIER,
-    INTEGER,
-    A,
-    EQU,
-    R0,
-    R1,
-    R2,
-    R3,
-    AT_R0,
-    AT_R1,
-    AT_R2,
-    AT_R3,
-    DB,
-    ORG,
-    END,
-    IF,
-    ELSE,
-    ENDIF,
-    HASH,
-    COLON,
-    COMMA,
-    EXCLAMATION,
-    ASTERISK,
-    SOLIDUS,
-    PLUS,
-    CIRCUMFLEX,
-    AMPERSAND,
-    VERTICAL_BAR,
-    LESS_THAN,
-    GREATER_THAN,
-    PERCENT,
-    LEFT_PAREN,
-    RIGHT_PAREN,
-    DASH,
-    DOLLAR,
-    STRING,
-    NEWLINE, // new line is significant here!
-    SEOF // special type indicating EOF
-};
-
-// *INDENT-OFF*
-using TerminalValType = std::variant<
-    std::string /* id */,
-    unsigned long /* integer */
->;
-// *INDENT-ON*
-
-struct ParseError : std::runtime_error {
-    unsigned line_number;
-
-    ParseError(const std::string &msg, unsigned line_number) :
-        std::runtime_error::runtime_error(msg),
-        line_number(line_number)
-    {
-    }
-
-    ParseError(const char *msg, unsigned line_number) :
-        std::runtime_error::runtime_error(msg),
-        line_number(line_number)
-    {
-    }
-};
-
-struct Terminal {
-    TerminalType type;
-    TerminalValType val;
-    unsigned line;
-};
+#include "common.hpp"
 
 class Lex
 {
         enum class State {
             BEGIN,
-            ID, // [a-zA-Z_][a-zA-Z0-9_.]...
-            NUMBER_UNKBASE, // [0-9a-fA-Fboh]+
-            // NUMBER_HEX, // [0-9][0-9a-fA-F]*h
-            // NUMBER_OCT, // [0-7]+o
-            // NUMBER_DEC, // [0-9]+
-            // NUMBER_BIN, // [01]+b
+            ID, // [a-zA-Z_][a-zA-Z0-9_.]+
+            NUMBER_UNKBASE, // [0-9a-fA-F]+[boh]?
             COMMENT,
             AT, // @r[0-4]
             AT_R,
@@ -173,7 +98,7 @@ class Lex
     public:
         using iterator = _IteratorHelper;
 
-        Lex(std::istream &is) :
+        explicit Lex(std::istream &is) :
             state(State::BEGIN),
             buffer(),
             _symbols(),
@@ -183,9 +108,10 @@ class Lex
             current_char(),
             has_new_symbol(false),
             _stop_requested(false)
-        {}
+        {
+        }
 
-        const std::list<Terminal> &symbols() const
+        const decltype(_symbols) &symbols() const
         {
             return _symbols;
         }
@@ -195,7 +121,7 @@ class Lex
             return _current_line;
         }
 
-        const std::set<unsigned> &error_lines() const
+        const decltype(_error_lines) &error_lines() const
         {
             return _error_lines;
         }

@@ -18,9 +18,6 @@ struct _AllSymbolType {
 static const _AllSymbolType all_fixed_symbols[] {
     { "equ",   TerminalType::EQU          },
     { "end",   TerminalType::END          },
-    { "if",    TerminalType::IF           },
-    { "else",  TerminalType::ELSE         },
-    { "endif", TerminalType::ENDIF        },
     { "db",    TerminalType::DB           },
     { "org",   TerminalType::ORG          },
     { "a",     TerminalType::A            },
@@ -265,14 +262,6 @@ void Lex::state_switch()
 
         case State::ERROR:
             throw ParseError("unexpected characters", _current_line);
-//            if (!ispunct(current_char) && !isspace(current_char))
-//                break;
-//
-//            _error_lines.insert(_current_line);
-//            state = State::BEGIN;
-//            buffer.clear();
-//            in_file.unget();
-//            break;
     }
 }
 

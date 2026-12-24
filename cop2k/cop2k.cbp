@@ -195,7 +195,6 @@
 			</Target>
 		</Build>
 		<Compiler>
-			<Add option="-Weffc++" />
 			<Add option="-std=gnu++17" />
 			<Add option="-fexceptions" />
 			<Add directory="../libcop2k" />
@@ -205,25 +204,15 @@
 			<Add library="cop2k" />
 			<Add library="opcode" />
 		</Linker>
-		<Unit filename="as/as.cpp">
-			<Option target="AS Debug" />
-			<Option target="AS Release" />
+		<Unit filename="as/action_cb.cpp">
+			<Option target="parser test" />
 		</Unit>
-		<Unit filename="as/as.hpp">
-			<Option target="AS Debug" />
-			<Option target="AS Release" />
+		<Unit filename="as/action_cb.inl">
+			<Option target="parser test" />
 		</Unit>
-		<Unit filename="as/asm.l">
-			<Option compile="1" />
-			<Option compiler="gcc" use="1" buildCommand="flex -Pyyasm -o$file_dir/$file_name.scanner.cpp $file" />
-			<Option target="AS Debug" />
-			<Option target="AS Release" />
-		</Unit>
-		<Unit filename="as/asm.y">
-			<Option compile="1" />
-			<Option compiler="gcc" use="1" buildCommand="bison -v -pyyasm -d $file -o $file_dir/$file_name.parser.cpp" />
-			<Option target="AS Debug" />
-			<Option target="AS Release" />
+		<Unit filename="as/common.hpp">
+			<Option target="lex test" />
+			<Option target="parser test" />
 		</Unit>
 		<Unit filename="as/lex.cpp">
 			<Option target="lex test" />
@@ -234,6 +223,12 @@
 			<Option target="parser test" />
 		</Unit>
 		<Unit filename="as/parser.cpp">
+			<Option target="parser test" />
+		</Unit>
+		<Unit filename="as/parser.hpp">
+			<Option target="parser test" />
+		</Unit>
+		<Unit filename="as/parser_data.cpp">
 			<Option target="parser test" />
 		</Unit>
 		<Unit filename="cli/cli.cpp">
