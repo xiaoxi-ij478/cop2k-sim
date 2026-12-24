@@ -494,7 +494,7 @@ import sys
 with open('parser_data.cpp','w') as f:
     print('#include "parser.hpp"',file=f)
     print(file=f)
-    print('std::array<std::array<Action, 39>, 82> ACTION{{',file=f)
+    print(f'std::array<std::array<Action, {len(Terminals)}>, {len(orders)}> ACTION{{{{',file=f)
     for i,t in enumerate(table):
         print('    {{','//','state',i,file=f)
         for s,v in enumerate(t[:len(list(itertools.chain(Terminals)))]):
@@ -518,7 +518,7 @@ with open('parser_data.cpp','w') as f:
         print('    }},',file=f)
     print('}};',file=f)
     print(file=f)
-    print('std::array<std::array<Action, 17>, 82> GOTO{{',file=f)
+    print(f'std::array<std::array<Action, {len(non_terminals)}>, {len(orders)}> GOTO{{{{',file=f)
     for i,t in enumerate(table):
         print('    {{','//','state',i,file=f)
         for s,v in enumerate(t[len(list(itertools.chain(Terminals))):]):
