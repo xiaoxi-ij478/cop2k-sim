@@ -1,21 +1,10 @@
 #include <algorithm>
-#include <array>
 #include <cctype>
-#include <cstdlib>
-#include <iostream>
-#include <iterator>
-#include <fstream>
-#include <utility>
-#include <stdexcept>
+#include <unordered_map>
 
 #include "lex.hpp"
 
-struct _AllSymbolType {
-    std::string symbol;
-    TerminalType type;
-};
-
-static const _AllSymbolType all_fixed_symbols[] {
+static const std::unordered_map<std::string, TerminalType> all_fixed_symbols{
     { "equ",   TerminalType::EQU          },
     { "end",   TerminalType::END          },
     { "db",    TerminalType::DB           },
@@ -65,7 +54,7 @@ void Lex::state_switch()
         case State::BEGIN:
             if (isspace(current_char)) {
                 if (current_char == '\n') {
-                    buffer.push_back(current_char);
+                    save_char();
                     end_proc();
                 }
 
@@ -74,13 +63,13 @@ void Lex::state_switch()
 
             if (is_idbeginchar(current_char)) {
                 state = State::ID;
-                buffer.push_back(current_char);
+                save_char();
                 break;
             }
 
             if (isdigit(current_char)) {
                 state = State::NUMBER_UNKBASE;
-                buffer.push_back(current_char);
+                save_char();
                 break;
             }
 
@@ -102,7 +91,7 @@ void Lex::state_switch()
                 case ')':
                 case '-':
                 case '$':
-                    buffer.push_back(current_char);
+                    save_char();
                     end_proc();
                     break;
 
@@ -116,7 +105,7 @@ void Lex::state_switch()
 
                 case '"':
                 case '\'':
-                    buffer.push_back(current_char);
+                    save_char();
                     state = State::STRING;
                     break;
 
@@ -129,11 +118,11 @@ void Lex::state_switch()
 
         case State::ID:
             if (is_idcontchar(current_char)) {
-                buffer.push_back(current_char);
+                save_char();
                 break;
             }
 
-            in_file.unget();
+            put_back_char();
             end_proc();
             break;
 
@@ -147,7 +136,7 @@ void Lex::state_switch()
                 // tolower(current_char) == 'b' || // included in isxdigit
                 tolower(current_char) == 'o'
             ) {
-                buffer.push_back(current_char);
+                save_char();
                 break;
             }
 
@@ -156,7 +145,7 @@ void Lex::state_switch()
                 break;
             }
 
-            in_file.unget();
+            put_back_char();
 
             switch (tolower(buffer.back())) {
                 case 'h':
@@ -223,14 +212,14 @@ void Lex::state_switch()
 
         case State::COMMENT:
             if (current_char == '\n') {
-                in_file.unget();
+                put_back_char();
                 end_proc();
             }
 
             break;
 
         case State::AT:
-            buffer.push_back(current_char);
+            save_char();
 
             if (tolower(current_char) == 'r')
                 state = State::AT_R;
@@ -241,7 +230,7 @@ void Lex::state_switch()
             break;
 
         case State::AT_R:
-            buffer.push_back(current_char);
+            save_char();
 
             if (current_char >= '0' && current_char <= '4')
                 end_proc();
@@ -256,7 +245,7 @@ void Lex::state_switch()
                 end_proc();
 
             else
-                buffer.push_back(current_char);
+                save_char();
 
             break;
 
@@ -267,46 +256,39 @@ void Lex::state_switch()
 
 void Lex::end_proc()
 {
-    std::string b;
-    std::transform(buffer.cbegin(), buffer.cend(), std::back_inserter(b), tolower);
-    bool is_keyword = false;
+    if (!buffer.empty()) {
+        has_new_symbol = true;
 
-    if (buffer.empty())
-        goto out;
-
-    has_new_symbol = true;
-
-    if (isdigit(buffer.front())) {
-        _symbols.push_back(
-            Terminal{ TerminalType::INTEGER, strtoul(buffer.c_str(), nullptr, 0), _current_line }
-        );
-
-    } else if (buffer.front() == '\'' || buffer.front() == '"') {
-        buffer.erase(buffer.cbegin());
-        _symbols.push_back(Terminal{ TerminalType::STRING, buffer, _current_line });
-
-    } else {
-        for (const _AllSymbolType &i : all_fixed_symbols) {
-            if (i.symbol != b)
-                continue;
-
-            is_keyword = true;
-            _symbols.push_back(Terminal{ i.type, TerminalValType{  }, _current_line });
-
-            if (b == "\n") // let NEWLINE be the last token of a line
-                _current_line++;
-
-            if (b == "end")
-                _stop_requested = true;
-        }
-
-        if (!is_keyword)
+        if (isdigit(buffer.front()))
             _symbols.push_back(
-                Terminal{ TerminalType::IDENTIFIER, buffer, _current_line }
+                Terminal{ TerminalType::INTEGER, strtoul(buffer.c_str(), nullptr, 0), _current_line }
             );
+        else if (buffer.front() == '\'' || buffer.front() == '"') {
+            buffer.erase(buffer.cbegin());
+            _symbols.push_back(Terminal{ TerminalType::STRING, buffer, _current_line });
+
+        } else {
+            std::string b;
+            std::transform(buffer.cbegin(), buffer.cend(), std::back_inserter(b), tolower);
+
+            if (all_fixed_symbols.count(b)) {
+                _symbols.push_back(
+                    Terminal{ all_fixed_symbols.at(b), TerminalValType{  }, _current_line }
+                );
+
+                if (b == "\n") // let NEWLINE be the last token of a line
+                    _current_line++;
+
+                if (b == "end")
+                    _stop_requested = true;
+
+            } else
+                _symbols.push_back(
+                    Terminal{ TerminalType::IDENTIFIER, buffer, _current_line }
+                );
+        }
     }
 
-out:
     buffer.clear();
     state = State::BEGIN;
 }
@@ -336,4 +318,48 @@ bool Lex::next_symbol()
 
     has_new_symbol = false;
     return true;
+}
+
+#include <fstream>
+#include <iostream>
+int main(int argc, char *argv[])
+{
+    std::ifstream ifs(argv[1]);
+    Lex lex(std::cin);
+    unsigned last_line = 1;
+
+    for (const Terminal &i : lex) {
+        if (i.line != last_line) {
+            last_line = i.line;
+            std::cout << std::endl;
+        }
+
+        std::cout << "<" << static_cast<unsigned>(i.type) << ",";
+
+        switch (i.type) {
+            case TerminalType::INTEGER:
+                std::cout << std::get<unsigned long>(i.val);
+                break;
+
+            case TerminalType::IDENTIFIER:
+                std::cout << std::get<std::string>(i.val);
+                break;
+
+            default:
+                std::cout << "-";
+                break;
+        }
+
+        std::cout << ">,";
+    }
+
+    std::cout << std::endl;
+
+    if (!lex.error_lines().empty())
+        std::cout << "LexicalError(s) on line(s) ";
+
+    for (unsigned i : lex.error_lines())
+        std::cout << i << ",";
+
+    std::cout << std::endl;
 }

@@ -54,7 +54,7 @@ void Parser::parse()
                     }
 
                     std::reverse(syms.begin(), syms.end());
-                    symbol_stack.push(action_data.action_func(this, syms));
+                    symbol_stack.push((this->*action_data.action_func)(syms));
                     const auto &gaction =
                         GOTO.at(
                             state_stack.top()

@@ -4,10 +4,7 @@
 		<Project filename="libcop2k/libcop2k.cbp">
 			<Depends filename="libopcode/libopcode.cbp" />
 		</Project>
-		<Project filename="cop2k/cop2k.cbp">
-			<Depends filename="libcop2k/libcop2k.cbp" />
-			<Depends filename="libopcode/libopcode.cbp" />
-		</Project>
+		<Project filename="cop2k/cop2k.cbp" />
 		<Project filename="libopcode/libopcode.cbp" />
 	</Workspace>
 </CodeBlocks_workspace_file>

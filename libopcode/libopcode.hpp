@@ -1,222 +1,164 @@
 #ifndef LIBOPCODE_HPP_INCLUDED
 #define LIBOPCODE_HPP_INCLUDED
 
-#include <algorithm>
-#include <stdexcept>
-#include <format>
-#include <cstring>
-#include <cctype>
-#include <bitset>
 #include <array>
-#include <sstream>
-#include <iterator>
-#include <cstdio>
+#include <bitset>
+#include <cstdint>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <vector>
 
-namespace COP2K
+namespace COP2000Sim
 {
-    constexpr unsigned MNEMONIC_MAXLEN = 128;
-    constexpr unsigned DESC_MAXLEN = 128;
-    constexpr unsigned OPCODE_SIZE = 64;
+namespace Opcode
+{
+constexpr unsigned MNEMONIC_MAXLEN = 128;
+constexpr unsigned DESC_MAXLEN = 128;
+constexpr unsigned OPCODE_SIZE = 64;
 
-    struct Signal {
-        bool xrd : 1; // external device read
-        bool emwr : 1; // allow write to EM
-        bool emrd : 1; // allow read from EM
-        bool pcoe : 1; // address bus will read from PC
-        bool emen : 1; // connect EM to data bus
-        bool iren : 1; // allow write to uPC & IR
-        bool eint : 1; // clear interrupt status
-        bool elp : 1; // allow write to PC
-        bool maren : 1; // allow write to MAR
-        bool maroe : 1; // address bus will read from MAR
-        bool outen : 1; // data bus will read from OUT
-        bool sten : 1; // data bus will read from ST
-        bool rrd : 1; // data bus will read from R?
-        bool rwr : 1; // allow write to R?
-        bool cn : 1; // carry when calculating
-        bool fen : 1; // store flag into ALU when calculating
-        bool x2 : 1; // with x1 & x0, decide which register allowed to be written
-        bool x1 : 1;
-        bool x0 : 1;
-        bool wen : 1; // allow write to W
-        bool aen : 1; // allow write to A
-        bool s2 : 1; // with s1 & s0, decide ALU function
-        bool s1 : 1;
-        bool s0 : 1;
+enum class OperandType {
+    NONE,
+    A,
+    REGISTER,
+    REGISTER_MEMADDR,
+    IMMED,
+    MEMADDR
+};
 
-        void all_pos()
-        {
-            memset(this, true, sizeof(*this));
-        }
+// the bitfields follow real-world logic (i.e. true -> high, false -> low)
+struct Signal : std::bitset<24> {
+#define DEFINE_SIGNAL(name, pos) \
+    bool name() const { return test((pos)); } \
+    void name(bool val) { set((pos), val); }
+    DEFINE_SIGNAL(xrd, 0);   // external device read
+    DEFINE_SIGNAL(emwr, 1);  // allow write to EM
+    DEFINE_SIGNAL(emrd, 2);  // allow read from EM
+    DEFINE_SIGNAL(pcoe, 3);  // address bus will read from PC
+    DEFINE_SIGNAL(emen, 4);  // connect EM to data bus
+    DEFINE_SIGNAL(iren, 5);  // allow write to uPC & IR
+    DEFINE_SIGNAL(eint, 6);  // clear interrupt status
+    DEFINE_SIGNAL(elp, 7);   // allow write to PC
+    DEFINE_SIGNAL(maren, 8); // allow write to MAR
+    DEFINE_SIGNAL(maroe, 9); // address bus will read from MAR
+    DEFINE_SIGNAL(outen, 10); // data bus will read from OUT
+    DEFINE_SIGNAL(sten, 11);  // data bus will read from ST
+    DEFINE_SIGNAL(rrd, 12);   // data bus will read from R?
+    DEFINE_SIGNAL(rwr, 13);   // allow write to R?
+    DEFINE_SIGNAL(cn, 14);    // carry when calculating
+    DEFINE_SIGNAL(fen, 15);   // store flag into ALU when calculating
+    DEFINE_SIGNAL(x2, 16);    // with x1 & x0, decide which register to write
+    DEFINE_SIGNAL(x1, 17);
+    DEFINE_SIGNAL(x0, 18);
+    DEFINE_SIGNAL(wen, 19);   // allow write to W
+    DEFINE_SIGNAL(aen, 20);   // allow write to A
+    DEFINE_SIGNAL(s2, 21);    // with s1 & s0, decide ALU function
+    DEFINE_SIGNAL(s1, 22);
+    DEFINE_SIGNAL(s0, 23);
+#undef DEFINE_SIGNAL
+};
 
-        void all_neg()
-        {
-            memset(this, false, sizeof(*this));
-        }
-    };
+struct MicroProgram {
+    std::array<Signal, 4> signals;
 
-    struct MicroProgram {
-        unsigned char signal_count;
-        Signal signals[4];
-    };
-
-    struct Instruction {
-        bool exist;
-        uint8_t byte;
-        char mnemonic[MNEMONIC_MAXLEN];
-        char desc[DESC_MAXLEN];
-        OperandType srctype, dsttype;
-        uint8_t src, dst;
-        MicroProgram microprogram;
-    };
-
-    class OpcodeMemory;
-    void parse_instruction_file(FILE *in, OpcodeMemory *opcode);
-
-    class OpcodeMemory
+    void reset()
     {
-        public:
-            OpcodeMemory()
-            {
-                clear();
-            }
+        for (auto &i : signals)
+            i.reset();
+    }
 
-            void clear()
-            {
-                for (Instruction &i : instructions) {
-                    i.exist = false;
-                    i.byte = 0;
-                    memset(i.mnemonic, 0, sizeof(i.mnemonic));
-                    memset(i.desc, 0, sizeof(i.desc));
-                    i.srctype = OperandType::NONE = i.srctype = OperandType::NONE;
-                    i.src = i.dst = 0;
-                    i.microprogram.signal_count = 0;
-                    i.microprogram.signals[0].all_pos();
-                    i.microprogram.signals[1].all_pos();
-                    i.microprogram.signals[2].all_pos();
-                    i.microprogram.signals[3].all_pos();
-                }
-            }
+    void set()
+    {
+        for (auto &i : signals)
+            i.set();
+    }
+};
 
-            // WARNING:
-            // this function won't do sanity check on the arguments,
-            // so make sure all arguments are correct!
-            void add_instruction(const Instruction &instruction)
-            {
-                if (instructions.at(instruction.byte >> 2).exist)
-                    throw std::logic_error(
-                        std::format("instruction at 0x{:02X} is already defined", byte)
-                    );
+struct Instruction {
+    uint8_t byte;
+    std::string mnemonic;
+    std::string desc;
+    OperandType srctype, dsttype;
+    MicroProgram microprogram;
+    std::vector<std::string> attributes;
 
-                instructions.at(byte >> 2) = instruction;
-                instructions.at(byte >> 2).exist = true;
-            }
+    void reset()
+    {
+        byte = 0;
+        mnemonic.clear();
+        desc.clear();
+        srctype = dsttype = OperandType::NONE;
+        microprogram.reset();
+        attributes.clear();
+    }
+};
 
-            void load_instr_txt(FILE *in)
-            {
-                clear();
-                parse_instruction_file(in, this);
+struct InstructionExistsError : std::runtime_error {
+    std::string mnemonic;
+    uint8_t byte;
 
-                if (!instructions.at(0x0 >> 2).exist)
-                    throw std::logic_error("instruction @ 0x0 MUST be _FATCH_");
+    InstructionExistsError(std::string_view mnemonic, uint8_t byte) :
+        std::runtime_error::runtime_error("instruction already defined"),
+        mnemonic(mnemonic),
+        byte(byte)
+    {
+    }
+};
 
-                if (!instructions.at(0xB8 >> 2).exist)
-                    throw std::logic_error("instruction @ 0xB8 MUST be _INT_");
-            }
+struct InstructionNotFoundError : std::runtime_error {
+    std::string mnemonic;
+    uint8_t byte;
 
+    explicit InstructionNotFoundError(std::string_view mnemonic) :
+        std::runtime_error::runtime_error("instruction not found"),
+        mnemonic(mnemonic),
+        byte(0)
+    {
+    }
 
-            const Instruction &get_from_mnemonic(
-                const std::string &mnemonic,
-                OperandType src,
-                OperandType dst
-            ) const
-            {
-                std::string n;
-                std::transform(
-                    mnemonic.cbegin(),
-                    mnemonic.cend(),
-                    std::back_inserter(n),
-                    toupper
-                );
+    explicit InstructionNotFoundError(uint8_t byte) :
+        std::runtime_error::runtime_error("instruction not found"),
+        mnemonic(),
+        byte(byte)
+    {
+    }
+};
 
-                for (const Instruction &i : instructions)
-                    if (i.exist && i.mnemonic == n && i.src == src && i.dst == dst)
-                        return i;
+struct MalformedInstructionError : std::runtime_error {
+    explicit MalformedInstructionError(const char *msg) :
+        std::runtime_error::runtime_error(msg)
+    {
+    }
+};
 
-                throw std::out_of_range(
-                    std::format("instruction {} undefined", mnemonic)
-                );
-            }
+class Opcode
+{
+        std::array<std::optional<Instruction>, OPCODE_SIZE> instructions;
 
-            const Instruction &get_from_byte(unsigned char byte) const
-            {
-                for (const Instruction &i : instructions)
-                    if (i.exist && i.byte == byte)
-                        return i;
+    public:
+        Opcode();
 
-                throw std::out_of_range(
-                    std::format("instruction 0x{:02X} undefined", byte)
-                );
-            }
+        void insert(const Instruction &instruction);
+        void insert(Instruction &&instruction);
+        void emplace(
+            uint8_t byte,
+            std::string_view mnemonic,
+            std::string_view desc,
+            OperandType srctype,
+            OperandType dsttype,
+            const MicroProgram &microprogram,
+            const std::vector<std::string> &attributes
+        );
+        void erase(uint8_t byte);
+        void erase(std::string_view mnemonic);
+        const Instruction &at(std::string_view mnemonic);
+        const Instruction &at(uint8_t byte);
+        void clear();
+};
 
-            void patch_um(uint8_t addr, const std::bitset<24> &val)
-            {
-                Instruction &ins = instructions.at(addr >> 2);
-
-                if (!ins.exist)
-                    throw std::out_of_range(
-                        std::format("micro program address 0x{:02X} not bound to any instructions",
-                                    addr)
-                    );
-
-                ins.microprogram.at(addr & 3) = val;
-
-                if (addr & 3 == ins.signal_count - 1) {
-                    if (val.all())
-                        ins.signal_count--;
-
-                    else
-                        ins.signal_count++;
-                }
-            }
-
-            void patch_um(uint8_t addr, unsigned bit_pos, bool val)
-            {
-                Instruction &ins = instructions.at(addr >> 2);
-
-                if (!ins.exist)
-                    throw std::out_of_range(
-                        std::format("micro program address 0x{:02X} not bound to any instructions",
-                                    addr)
-                    );
-
-                ins.microprogram.at(addr & 3).set(bit_pos, val);
-
-                if (addr & 3 == ins.signal_count - 1) {
-                    if (ins.microprogram.at(addr & 3).all())
-                        ins.signal_count--;
-
-                    else
-                        ins.signal_count++;
-                }
-            }
-
-            std::array<Instruction, 64>::const_iterator begin() const
-            {
-                return instructions.cbegin();
-            }
-
-            std::array<Instruction, 64>::const_iterator end() const
-            {
-                return instructions.cend();
-            }
-
-        private:
-            uint8_t upc;
-            uint8_t ir;
-
-            std::array<Instruction, OPCODE_SIZE> instructions;
-    };
+Opcode parse_instruction_file(std::istream &is);
+}
 }
 
 #endif // LIBOPCODE_HPP_INCLUDED

@@ -705,7 +705,7 @@ NonTerminal Parser::_action_NOTEXPR_from_DOLLAR(
     const std::vector<GeneratorSymbolType> &
 )
 {
-    return NonTerminal{ NonTerminalType::NOTEXPR, InstructionOrdinal{ _instructions.size(0) } };
+    return NonTerminal{ NonTerminalType::NOTEXPR, InstructionOrdinal{ _instructions.size() } };
 }
 
 /// NOTEXPR -> INTEGER

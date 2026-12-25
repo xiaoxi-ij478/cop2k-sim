@@ -1,5 +1,8 @@
 // this will be included in the `Parser` class definition
 
+static const std::array<std::array<Action, 35>, 75> ACTION;
+static const std::array<std::array<Action, 16>, 75> GOTO;
+
 NonTerminal _action_S_from_PROG(const std::vector<GeneratorSymbolType> &);
 NonTerminal _action_PROG_from_PROG_INST(const std::vector<GeneratorSymbolType> &);
 NonTerminal _action_PROG_from_(const std::vector<GeneratorSymbolType> &);

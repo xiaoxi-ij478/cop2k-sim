@@ -494,7 +494,7 @@ import sys
 with open('parser_data.cpp','w') as f:
     print('#include "parser.hpp"',file=f)
     print(file=f)
-    print(f'std::array<std::array<Action, {len(Terminals)}>, {len(orders)}> ACTION{{{{',file=f)
+    print(f'const std::array<std::array<Action, {len(Terminals)}>, {len(orders)}> Parser::ACTION{{{{',file=f)
     for i,t in enumerate(table):
         print('    {{','//','state',i,file=f)
         for s,v in enumerate(t[:len(list(itertools.chain(Terminals)))]):
@@ -512,13 +512,13 @@ with open('parser_data.cpp','w') as f:
                             g.append(f'TerminalType::{c}')
                         else:
                             g.append(f'NonTerminalType::{c}')
-                print('        {','ActionType::REDUCTION,',f'Generator{{ NonTerminalType::{targ},','{',', '.join(g),f'}}, std::mem_fn(&Parser::_action_{gen_func_name(v.rstrip('ε'))}) }}','},',file=f)
+                print('        {','ActionType::REDUCTION,',f'Generator{{ NonTerminalType::{targ},','{',', '.join(g),f'}}, &Parser::_action_{gen_func_name(v.rstrip('ε'))} }}','},',file=f)
             elif v=='ACC':
                 print('        {','ActionType::ACCEPT,','ActionDataType{  }','},',file=f)
         print('    }},',file=f)
     print('}};',file=f)
     print(file=f)
-    print(f'std::array<std::array<Action, {len(non_terminals)}>, {len(orders)}> GOTO{{{{',file=f)
+    print(f'const std::array<std::array<Action, {len(non_terminals)}>, {len(orders)}> Parser::GOTO{{{{',file=f)
     for i,t in enumerate(table):
         print('    {{','//','state',i,file=f)
         for s,v in enumerate(t[len(list(itertools.chain(Terminals))):]):
@@ -528,22 +528,25 @@ with open('parser_data.cpp','w') as f:
                 print('        {','ActionType::SHIFT,',f'{v[1:]}u','},',file=f)
         print('    }},',file=f)
     print('}};',file=f)
-with open('action_cb.cpp','w') as f:
-    print('#include "parser.hpp"',file=f)
-    print(file=f)
-    for i in non_terminals:
-        for v in i.generators:
-            print(f'''\
-/// {str(v)}{"ε" if not v.elements else ""}
-NonTerminal Parser::_action_{gen_func_name(str(v))}(
-    const std::vector<GeneratorSymbolType> &
-)
-{{
-    return NonTerminal{{ NonTerminalType::{i.name}, NonTerminalValType{{  }} }};
-}}
-''',file=f)
+##with open('action_cb.cpp','w') as f:
+##    print('#include "parser.hpp"',file=f)
+##    print(file=f)
+##    for i in non_terminals:
+##        for v in i.generators:
+##            print(f'''\
+##/// {str(v)}{"ε" if not v.elements else ""}
+##NonTerminal Parser::_action_{gen_func_name(str(v))}(
+##    const std::vector<GeneratorSymbolType> &
+##)
+##{{
+##    return NonTerminal{{ NonTerminalType::{i.name}, NonTerminalValType{{  }} }};
+##}}
+##''',file=f)
 with open('action_cb.inl','w') as f:
     print('// this will be included in the `Parser` class definition',file=f)
+    print(file=f)
+    print(f'static const std::array<std::array<Action, {len(Terminals)}>, {len(orders)}> ACTION;',file=f)
+    print(f'static const std::array<std::array<Action, {len(non_terminals)}>, {len(orders)}> GOTO;',file=f)
     print(file=f)
     for i in non_terminals:
         for v in i.generators:

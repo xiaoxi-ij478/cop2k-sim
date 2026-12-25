@@ -2,7 +2,6 @@
 #define AS_COMMON_HPP_INCLUDED
 
 #include <istream>
-#include <iterator>
 #include <list>
 #include <set>
 
@@ -12,7 +11,7 @@ class Lex
 {
         enum class State {
             BEGIN,
-            ID, // [a-zA-Z_][a-zA-Z0-9_.]+
+            ID, // [a-zA-Z_][a-zA-Z0-9_.]*
             NUMBER_UNKBASE, // [0-9a-fA-F]+[boh]?
             COMMENT,
             AT, // @r[0-4]
@@ -94,6 +93,16 @@ class Lex
 
         void state_switch();
         void end_proc();
+
+        void save_char()
+        {
+            buffer.push_back(current_char);
+        }
+
+        void put_back_char()
+        {
+            in_file.unget();
+        }
 
     public:
         using iterator = _IteratorHelper;

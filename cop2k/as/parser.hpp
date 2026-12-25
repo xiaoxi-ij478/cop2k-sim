@@ -117,6 +117,20 @@ enum class ActionType {
 
 using GeneratorSymbolType = std::variant<NonTerminal, Terminal>;
 
+struct Parser;
+struct Generator {
+    NonTerminalType target_sym;
+    std::vector<std::variant<NonTerminalType, TerminalType>> components;
+    NonTerminal(Parser::* action_func)(const std::vector<GeneratorSymbolType> &);
+};
+
+using ActionDataType = std::variant<unsigned, Generator>;
+
+struct Action {
+    ActionType action;
+    ActionDataType action_data;
+};
+
 class Parser
 {
         Lex &lex;
@@ -128,6 +142,8 @@ class Parser
         std::unordered_map<std::string, unsigned char> consts;
         std::unordered_map<std::string, std::vector<unsigned>> unbound_label_list;
 
+#include "action_cb.inl"
+
         // utilities
         void error(const std::string &msg)
         {
@@ -137,11 +153,6 @@ class Parser
         void take_next()
         {
             symbol_it++;
-        }
-
-        void put_back()
-        {
-            symbol_it--;
         }
 
         const Terminal &current_symbol()
@@ -162,32 +173,11 @@ class Parser
         {
         }
 
-        NonTerminal _action_func(const std::vector<GeneratorSymbolType> &arg);
-#include "action_cb.inl"
-
-        const decltype(_instructions) &instructions() const
-        {
+        const decltype(_instructions) &instructions() const {
             return _instructions;
         }
 
         void parse();
 };
-
-struct Generator {
-    NonTerminalType target_sym;
-    std::vector<std::variant<NonTerminalType, TerminalType>> components;
-    decltype(std::mem_fn(&Parser::_action_func)) action_func;
-};
-
-using ActionDataType = std::variant<unsigned, Generator>;
-
-struct Action {
-    ActionType action;
-    ActionDataType action_data;
-};
-
-// 1D is state, 2D is symbol
-extern std::array<std::array<Action, 39>, 82> ACTION;
-extern std::array<std::array<Action, 17>, 82> GOTO;
 
 #endif // PARSER_HPP_INCLUDED
