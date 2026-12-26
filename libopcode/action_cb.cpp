@@ -53,7 +53,7 @@ NonTerminal Parser::_action_INSTDESC_from_IDENTIFIER_AT_INTEGER_PROPERTIES(
     return NonTerminal{
         NonTerminalType::INSTDESC,
         InstructionDescription{
-            std::get<unsigned long>(std::get<Terminal>(std::move(arg.at(2))).val) >> 2,
+            std::get<unsigned long>(std::get<Terminal>(std::move(arg.at(2))).val),
             std::get<std::string>(std::get<Terminal>(std::move(arg.at(0))).val),
             std::string{  },
             OperandType::NONE,
@@ -71,7 +71,7 @@ NonTerminal Parser::_action_INSTDESC_from_IDENTIFIER_OPER_AT_INTEGER_PROPERTIES(
     return NonTerminal{
         NonTerminalType::INSTDESC,
         InstructionDescription{
-            std::get<unsigned long>(std::get<Terminal>(std::move(arg.at(3))).val) >> 2,
+            std::get<unsigned long>(std::get<Terminal>(std::move(arg.at(3))).val),
             std::get<std::string>(std::get<Terminal>(std::move(arg.at(0))).val),
             std::string{  },
             std::get<OperandType>(std::get<NonTerminal>(std::move(arg.at(1))).val),
@@ -90,7 +90,7 @@ Parser::_action_INSTDESC_from_IDENTIFIER_OPER_COMMA_OPER_AT_INTEGER_PROPERTIES(
     return NonTerminal{
         NonTerminalType::INSTDESC,
         InstructionDescription{
-            std::get<unsigned long>(std::get<Terminal>(std::move(arg.at(5))).val) >> 2,
+            std::get<unsigned long>(std::get<Terminal>(std::move(arg.at(5))).val),
             std::get<std::string>(std::get<Terminal>(std::move(arg.at(0))).val),
             std::string{  },
             std::get<OperandType>(std::get<NonTerminal>(std::move(arg.at(1))).val),
