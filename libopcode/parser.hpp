@@ -69,7 +69,7 @@ struct Parser;
 struct Generator {
     NonTerminalType target_sym;
     std::vector<std::variant<NonTerminalType, TerminalType>> components;
-    NonTerminal(Parser::* action_func)(const std::vector<GeneratorSymbolType> &);
+    NonTerminal(Parser::* action_func)(std::vector<GeneratorSymbolType> &);
 };
 
 using ActionDataType = std::variant<unsigned, Generator>;

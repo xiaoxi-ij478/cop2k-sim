@@ -53,14 +53,8 @@
 		</Unit>
 		<Unit filename="lex.cpp" />
 		<Unit filename="lex.hpp" />
-		<Unit filename="libopcode.cpp">
-			<Option target="Debug" />
-			<Option target="Release" />
-		</Unit>
-		<Unit filename="libopcode.hpp">
-			<Option target="Debug" />
-			<Option target="Release" />
-		</Unit>
+		<Unit filename="libopcode.cpp" />
+		<Unit filename="libopcode.hpp" />
 		<Unit filename="parser.cpp">
 			<Option target="lex test" />
 		</Unit>

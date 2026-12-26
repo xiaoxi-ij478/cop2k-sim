@@ -3,9 +3,9 @@ _FATCH_ @ 0x0 {
     0 { emrd; pcoe; iren; };
 };
 ADD A, R? @ 0x10 {
-    0 { rrd wen };
-    1 { fen x1 x0 aen s2 s1 s0 };
-    2 { emrd pcoe iren };
+    0 { rrd; wen; };
+    1 { fen; x1; x0; aen; s2; s1; s0; };
+    2 { emrd; pcoe; iren; };
 };
 ADD A, @R? @ 0x14 {
     0 { maren rrd };

@@ -73,7 +73,7 @@ static void validate_instruction(const Instruction &instruction)
 
         if ((instruction.byte >> 2 & 3) != 0)
             throw MalformedInstructionError{
-            "to ensure jump on carry, instruction's byte must be \"xxxxxx00??\""
+            "to ensure jump on carry, instruction's byte must be \"xxxxxx00RR\""
         };
 
     } else if (jz) {
@@ -93,7 +93,7 @@ static void validate_instruction(const Instruction &instruction)
 
         if ((instruction.byte >> 2 & 3) != 1)
             throw MalformedInstructionError{
-            "to ensure jump on zero, instruction's byte must be \"xxxxxx01??\""
+            "to ensure jump on zero, instruction's byte must be \"xxxxxx01RR\""
         };
 
     } else {
@@ -108,31 +108,31 @@ static void validate_instruction(const Instruction &instruction)
 
         if (has_elp && (instruction.byte >> 3 & 1) != 1)
             throw MalformedInstructionError{
-            "to ensure jump unconditionally, instruction's byte must be \"xxxxxx1x??\""
+            "to ensure jump unconditionally, instruction's byte must be \"xxxxxx1xRR\""
         };
     }
 }
 
-Opcode::Opcode() : instructions()
+Opcode::Opcode() : _instructions()
 {
 }
 
 void Opcode::insert(const Instruction &instruction)
 {
-    if (instructions.at(instruction.byte))
+    if (_instructions.at(instruction.byte))
         throw InstructionExistsError{ instruction.mnemonic, instruction.byte };
 
     validate_instruction(instruction);
-    instructions.at(instruction.byte) = instruction;
+    _instructions.at(instruction.byte) = instruction;
 }
 
 void Opcode::insert(Instruction &&instruction)
 {
-    if (instructions.at(instruction.byte))
+    if (_instructions.at(instruction.byte))
         throw InstructionExistsError{ instruction.mnemonic, instruction.byte };
 
     validate_instruction(instruction);
-    instructions.at(instruction.byte) = std::move(instruction);
+    _instructions.at(instruction.byte) = std::move(instruction);
 }
 
 void Opcode::emplace(
@@ -141,8 +141,8 @@ void Opcode::emplace(
     std::string_view desc,
     OperandType srctype,
     OperandType dsttype,
-    const MicroProgram& microprogram,
-    const std::vector<std::string> &attributes
+    const std::vector<std::string> &attributes,
+    const MicroProgram& microprogram
 )
 {
     insert(
@@ -152,28 +152,28 @@ void Opcode::emplace(
         std::string{ desc },
         srctype,
         dsttype,
-        microprogram,
-        attributes
+        attributes,
+        microprogram
     }
     );
 }
 
 void Opcode::erase(uint8_t byte)
 {
-    if (instructions.at(byte))
-        instructions.at(byte)->reset();
+    if (_instructions.at(byte))
+        _instructions.at(byte)->reset();
 }
 
 void Opcode::erase(std::string_view mnemonic)
 {
-    for (auto &i : instructions)
+    for (auto &i : _instructions)
         if (i && i->mnemonic == mnemonic)
             i->reset();
 }
 
 const Instruction &Opcode::at(std::string_view mnemonic)
 {
-    for (const auto &i : instructions)
+    for (const auto &i : _instructions)
         if (i && i->mnemonic == mnemonic)
             return *i;
 
@@ -182,15 +182,15 @@ const Instruction &Opcode::at(std::string_view mnemonic)
 
 const Instruction &Opcode::at(uint8_t byte)
 {
-    if (instructions.at(byte))
-        return *instructions.at(byte);
+    if (_instructions.at(byte))
+        return *_instructions.at(byte);
 
     throw InstructionNotFoundError(byte);
 }
 
 void Opcode::clear()
 {
-    for (auto &i : instructions)
+    for (auto &i : _instructions)
         i->reset();
 }
 }

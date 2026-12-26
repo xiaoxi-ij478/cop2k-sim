@@ -57,6 +57,12 @@ void Parser::parse()
 
                     std::reverse(syms.begin(), syms.end());
                     symbol_stack.push((this->*action_data.action_func)(syms));
+
+                    if (
+                        std::get<NonTerminal>(symbol_stack.top()).type != action_data.target_sym
+                    )
+                        abort();
+
                     const auto &gaction =
                         GOTO.at(
                             state_stack.top()
@@ -94,7 +100,28 @@ done:
 }
 
 #include <iostream>
+#include <iomanip>
 
 int main()
 {
+    using namespace COP2000Sim::Opcode;
+    Lex lex(std::cin);
+    Opcode opcode;
+    Parser parser(lex, opcode);
+    parser.parse();
+    std::cout << std::showbase;
+
+    for (unsigned i = 0; i < OPCODE_SIZE; i++) {
+        const auto &ins = opcode.instructions().at(i);
+        std::cout << "instruction " << std::hex << (i << 2) << std::dec << " is "
+                  << (ins ? "" : "not ") << "defined" << std::endl;
+
+        if (ins) {
+            std::cout << "micro programs:" << std::endl;
+
+            for (unsigned j = 0; j < 4; j++)
+                std::cout << j << " " << ins->microprogram.signals.at(j).to_string() <<
+                          std::endl;
+        }
+    }
 }

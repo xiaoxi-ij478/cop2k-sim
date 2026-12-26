@@ -475,7 +475,7 @@ with open('action_cb.cpp','w') as f:
             print(f'''\
 /// {str(v)}{"ε" if not v.elements else ""}
 NonTerminal Parser::_action_{gen_func_name(str(v))}(
-    const std::vector<GeneratorSymbolType> &
+    std::vector<GeneratorSymbolType> &
 )
 {{
     return NonTerminal{{ NonTerminalType::{i.name}, NonTerminalValType{{  }} }};
@@ -489,4 +489,4 @@ with open('action_cb.inl','w') as f:
     print(file=f)
     for i in non_terminals:
         for v in i.generators:
-            print(f'NonTerminal _action_{gen_func_name(str(v))}(const std::vector<GeneratorSymbolType> &);',file=f)
+            print(f'NonTerminal _action_{gen_func_name(str(v))}(std::vector<GeneratorSymbolType> &);',file=f)

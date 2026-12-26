@@ -29,6 +29,11 @@ enum class OperandType {
 
 // the bitfields follow real-world logic (i.e. true -> high, false -> low)
 struct Signal : std::bitset<24> {
+    Signal()
+    {
+        set();
+    }
+
 #define DEFINE_SIGNAL(name, pos) \
     bool name() const { return test((pos)); } \
     void name(bool val) { set((pos), val); }
@@ -57,6 +62,42 @@ struct Signal : std::bitset<24> {
     DEFINE_SIGNAL(s1, 22);
     DEFINE_SIGNAL(s0, 23);
 #undef DEFINE_SIGNAL
+
+    std::string to_string() const
+    {
+        std::string ret;
+#define SIGNAL(name, pos) if (!name()) ret.append(" " #name)
+        SIGNAL(xrd, 0);
+        SIGNAL(emwr, 1);
+        SIGNAL(emrd, 2);
+        SIGNAL(pcoe, 3);
+        SIGNAL(emen, 4);
+        SIGNAL(iren, 5);
+        SIGNAL(eint, 6);
+        SIGNAL(elp, 7);
+        SIGNAL(maren, 8);
+        SIGNAL(maroe, 9);
+        SIGNAL(outen, 10);
+        SIGNAL(sten, 11);
+        SIGNAL(rrd, 12);
+        SIGNAL(rwr, 13);
+        SIGNAL(cn, 14);
+        SIGNAL(fen, 15);
+        SIGNAL(x2, 16);
+        SIGNAL(x1, 17);
+        SIGNAL(x0, 18);
+        SIGNAL(wen, 19);
+        SIGNAL(aen, 20);
+        SIGNAL(s2, 21);
+        SIGNAL(s1, 22);
+        SIGNAL(s0, 23);
+#undef SIGNAL
+
+        if (!ret.empty())
+            ret.erase(ret.cbegin());
+
+        return ret;
+    }
 };
 
 struct MicroProgram {
@@ -80,8 +121,8 @@ struct Instruction {
     std::string mnemonic;
     std::string desc;
     OperandType srctype, dsttype;
-    MicroProgram microprogram;
     std::vector<std::string> attributes;
+    MicroProgram microprogram;
 
     void reset()
     {
@@ -89,8 +130,8 @@ struct Instruction {
         mnemonic.clear();
         desc.clear();
         srctype = dsttype = OperandType::NONE;
-        microprogram.reset();
         attributes.clear();
+        microprogram.reset();
     }
 };
 
@@ -134,7 +175,7 @@ struct MalformedInstructionError : std::runtime_error {
 
 class Opcode
 {
-        std::array<std::optional<Instruction>, OPCODE_SIZE> instructions;
+        std::array<std::optional<Instruction>, OPCODE_SIZE> _instructions;
 
     public:
         Opcode();
@@ -147,14 +188,19 @@ class Opcode
             std::string_view desc,
             OperandType srctype,
             OperandType dsttype,
-            const MicroProgram &microprogram,
-            const std::vector<std::string> &attributes
+            const std::vector<std::string> &attributes,
+            const MicroProgram &microprogram
         );
         void erase(uint8_t byte);
         void erase(std::string_view mnemonic);
         const Instruction &at(std::string_view mnemonic);
         const Instruction &at(uint8_t byte);
         void clear();
+
+        const decltype(_instructions) &instructions() const
+        {
+            return _instructions;
+        }
 };
 
 Opcode parse_instruction_file(std::istream &is);
