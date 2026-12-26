@@ -123,7 +123,7 @@ void Opcode::insert(const Instruction &instruction)
         throw InstructionExistsError{ instruction.mnemonic, instruction.byte };
 
     validate_instruction(instruction);
-    _instructions.at(instruction.byte) = instruction;
+    _instructions.at(instruction.byte >> 2) = instruction;
 }
 
 void Opcode::insert(Instruction &&instruction)
@@ -132,7 +132,7 @@ void Opcode::insert(Instruction &&instruction)
         throw InstructionExistsError{ instruction.mnemonic, instruction.byte };
 
     validate_instruction(instruction);
-    _instructions.at(instruction.byte) = std::move(instruction);
+    _instructions.at(instruction.byte >> 2) = std::move(instruction);
 }
 
 void Opcode::emplace(
@@ -160,8 +160,8 @@ void Opcode::emplace(
 
 void Opcode::erase(uint8_t byte)
 {
-    if (_instructions.at(byte))
-        _instructions.at(byte)->reset();
+    if (_instructions.at(byte >> 2))
+        _instructions.at(byte >> 2)->reset();
 }
 
 void Opcode::erase(std::string_view mnemonic)
@@ -182,8 +182,8 @@ const Instruction &Opcode::at(std::string_view mnemonic)
 
 const Instruction &Opcode::at(uint8_t byte)
 {
-    if (_instructions.at(byte))
-        return *_instructions.at(byte);
+    if (_instructions.at(byte >> 2))
+        return *_instructions.at(byte >> 2);
 
     throw InstructionNotFoundError(byte);
 }
