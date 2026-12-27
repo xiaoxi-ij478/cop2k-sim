@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<CodeBlocks_project_file>
+	<FileVersion major="1" minor="6" />
+	<Project>
+		<Option title="Assembler" />
+		<Option pch_mode="2" />
+		<Option compiler="gcc" />
+		<Build>
+			<Target title="Debug">
+				<Option output="bin/Debug/assembler" prefix_auto="1" extension_auto="1" />
+				<Option object_output="obj/Debug/" />
+				<Option type="1" />
+				<Option compiler="gcc" />
+				<Compiler>
+					<Add option="-g" />
+				</Compiler>
+			</Target>
+			<Target title="Release">
+				<Option output="bin/Release/assembler" prefix_auto="1" extension_auto="1" />
+				<Option object_output="obj/Release/" />
+				<Option type="1" />
+				<Option compiler="gcc" />
+				<Compiler>
+					<Add option="-O2" />
+				</Compiler>
+				<Linker>
+					<Add option="-s" />
+				</Linker>
+			</Target>
+		</Build>
+		<Compiler>
+			<Add option="-Wall" />
+			<Add directory="include" />
+			<Add directory="../../libcop2000/include" />
+			<Add directory="../../libopcode/include" />
+		</Compiler>
+		<Linker>
+			<Add library="cop2000" />
+			<Add library="opcode" />
+			<Add directory="../../libcop2000/bin/$(TARGET_NAME)" />
+			<Add directory="../../libopcode/bin/$(TARGET_NAME)" />
+		</Linker>
+		<UnitsGlob directory="include" wildcard="*.hpp" recursive="1" id="2463204832" addToProject="1">
+			<Option target="Debug" />
+			<Option target="Release" />
+		</UnitsGlob>
+		<UnitsGlob directory="include" wildcard="*.inl" recursive="1" id="3060822887" addToProject="1">
+			<Option target="Debug" />
+			<Option target="Release" />
+		</UnitsGlob>
+		<UnitsGlob directory="src" wildcard="*.cpp" recursive="1" id="4020246905" addToProject="1">
+			<Option target="Debug" />
+			<Option target="Release" />
+		</UnitsGlob>
+		<Unit filename="include/assembler/assembler.hpp">
+			<Option glob="2463204832" />
+		</Unit>
+		<Unit filename="include/assembler/common.hpp">
+			<Option glob="2463204832" />
+		</Unit>
+		<Unit filename="include/assembler/parser/action_cb.inl">
+			<Option glob="3060822887" />
+		</Unit>
+		<Unit filename="include/assembler/parser/lex.hpp">
+			<Option glob="2463204832" />
+		</Unit>
+		<Unit filename="include/assembler/parser/parser.hpp">
+			<Option glob="2463204832" />
+		</Unit>
+		<Unit filename="include/assembler/parser/parser_common.hpp">
+			<Option glob="2463204832" />
+		</Unit>
+		<Unit filename="src/assembler.cpp">
+			<Option glob="4020246905" />
+		</Unit>
+		<Unit filename="src/parser/action_cb.cpp">
+			<Option glob="4020246905" />
+		</Unit>
+		<Unit filename="src/parser/lex.cpp">
+			<Option glob="4020246905" />
+		</Unit>
+		<Unit filename="src/parser/parser.cpp">
+			<Option glob="4020246905" />
+		</Unit>
+		<Unit filename="src/parser/parser_data.cpp">
+			<Option glob="4020246905" />
+		</Unit>
+		<Extensions />
+	</Project>
+</CodeBlocks_project_file>

@@ -7,8 +7,8 @@
 		<Option compiler="gcc" />
 		<Build>
 			<Target title="Debug">
-				<Option output="bin/Debug/opcode" prefix_auto="1" extension_auto="1" />
-				<Option object_output="obj/Debug/" />
+				<Option output="bin/$(TARGET_NAME)/opcode" prefix_auto="1" extension_auto="1" />
+				<Option object_output="obj/$(TARGET_NAME)/" />
 				<Option type="3" />
 				<Option compiler="gcc" />
 				<Option createDefFile="1" />
@@ -18,8 +18,8 @@
 				</Compiler>
 			</Target>
 			<Target title="Release">
-				<Option output="bin/Release/opcode" prefix_auto="1" extension_auto="1" />
-				<Option object_output="obj/Release/" />
+				<Option output="bin/$(TARGET_NAME)/opcode" prefix_auto="1" extension_auto="1" />
+				<Option object_output="obj/$(TARGET_NAME)/" />
 				<Option type="3" />
 				<Option compiler="gcc" />
 				<Option createDefFile="1" />
@@ -31,42 +31,117 @@
 					<Add option="-s" />
 				</Linker>
 			</Target>
-			<Target title="lex test">
-				<Option output="bin/lex test/lex" prefix_auto="1" extension_auto="1" />
-				<Option object_output="obj/lex test/" />
-				<Option type="1" />
+			<Target title="Debug without instruction set parser">
+				<Option output="bin/$(TARGET_NAME)/opcode_noparser" prefix_auto="1" extension_auto="1" />
+				<Option object_output="obj/$(TARGET_NAME)/" />
+				<Option type="3" />
 				<Option compiler="gcc" />
+				<Option createDefFile="1" />
+				<Option createStaticLib="1" />
 				<Compiler>
 					<Add option="-ggdb3" />
+					<Add option="-DWITHOUT_INSTRUCTION_PARSER" />
 				</Compiler>
+				<Linker>
+					<Add directory="../libcop2000/bin/Debug" />
+				</Linker>
+			</Target>
+			<Target title="Release without instruction set parser">
+				<Option output="bin/$(TARGET_NAME)/opcode_noparser" prefix_auto="1" extension_auto="1" />
+				<Option object_output="obj/$(TARGET_NAME)/" />
+				<Option type="3" />
+				<Option compiler="gcc" />
+				<Option createDefFile="1" />
+				<Option createStaticLib="1" />
+				<Compiler>
+					<Add option="-O2" />
+					<Add option="-DWITHOUT_INSTRUCTION_PARSER" />
+				</Compiler>
+				<Linker>
+					<Add option="-s" />
+					<Add directory="../libcop2000/bin/Release" />
+				</Linker>
 			</Target>
 		</Build>
 		<Compiler>
 			<Add option="-std=gnu++17" />
-			<Add option="-fexceptions" />
+			<Add directory="include" />
+			<Add directory="../libcop2000/include" />
 		</Compiler>
-		<Unit filename="action_cb.cpp">
-			<Option target="lex test" />
+		<Linker>
+			<Add library="cop2000" />
+			<Add directory="../libcop2000/bin/$(TARGET_NAME)" />
+		</Linker>
+		<UnitsGlob directory="include/opcode" wildcard="*.hpp" recursive="0" id="119796126" addToProject="1">
+			<Option target="Debug" />
+			<Option target="Release" />
+			<Option target="Debug without instruction set parser" />
+			<Option target="Release without instruction set parser" />
+		</UnitsGlob>
+		<UnitsGlob directory="include/opcode/parser" wildcard="*.hpp" recursive="0" id="391943452" addToProject="1">
+			<Option target="Debug" />
+			<Option target="Release" />
+		</UnitsGlob>
+		<UnitsGlob directory="src/parser" wildcard="*.cpp" recursive="0" id="598523162" addToProject="1">
+			<Option target="Debug" />
+			<Option target="Release" />
+		</UnitsGlob>
+		<UnitsGlob directory="include/opcode/parser" wildcard="*.inl" recursive="0" id="3752248863" addToProject="1">
+			<Option target="Debug" />
+			<Option target="Release" />
+		</UnitsGlob>
+		<UnitsGlob directory="src" wildcard="*.cpp" recursive="0" id="4003469286" addToProject="1">
+			<Option target="Debug" />
+			<Option target="Release" />
+			<Option target="Debug without instruction set parser" />
+			<Option target="Release without instruction set parser" />
+		</UnitsGlob>
+		<Unit filename="include/opcode/opcode.hpp">
+			<Option glob="119796126" />
 		</Unit>
-		<Unit filename="action_cb.inl">
-			<Option target="lex test" />
+		<Unit filename="include/opcode/parser/action_cb.inl">
+			<Option glob="3752248863" />
+			<Option target="Debug" />
+			<Option target="Release" />
 		</Unit>
-		<Unit filename="lex.cpp" />
-		<Unit filename="lex.hpp" />
-		<Unit filename="libopcode.cpp" />
-		<Unit filename="libopcode.hpp" />
-		<Unit filename="parser.cpp">
-			<Option target="lex test" />
+		<Unit filename="include/opcode/parser/lex.hpp">
+			<Option glob="391943452" />
+			<Option target="Debug" />
+			<Option target="Release" />
 		</Unit>
-		<Unit filename="parser.hpp">
-			<Option target="lex test" />
+		<Unit filename="include/opcode/parser/parser.hpp">
+			<Option glob="391943452" />
+			<Option target="Debug" />
+			<Option target="Release" />
 		</Unit>
-		<Unit filename="parser_common.hpp" />
-		<Unit filename="parser_data.cpp">
-			<Option target="lex test" />
+		<Unit filename="include/opcode/parser/parser_common.hpp">
+			<Option glob="391943452" />
+			<Option target="Debug" />
+			<Option target="Release" />
 		</Unit>
-		<Extensions>
-			<lib_finder disable_auto="1" />
-		</Extensions>
+		<Unit filename="src/opcode.cpp">
+			<Option glob="4003469286" />
+		</Unit>
+		<Unit filename="src/parser/action_cb.cpp">
+			<Option glob="598523162" />
+			<Option target="Debug" />
+			<Option target="Release" />
+		</Unit>
+		<Unit filename="src/parser/lex.cpp">
+			<Option glob="598523162" />
+			<Option target="Debug" />
+			<Option target="Release" />
+		</Unit>
+		<Unit filename="src/parser/parser.cpp">
+			<Option glob="598523162" />
+			<Option target="Debug" />
+			<Option target="Release" />
+		</Unit>
+		<Unit filename="src/parser/parser_data.cpp">
+			<Option glob="598523162" />
+			<Option target="Debug" />
+			<Option target="Release" />
+		</Unit>
+		<Extensions />
 	</Project>
 </CodeBlocks_project_file>
