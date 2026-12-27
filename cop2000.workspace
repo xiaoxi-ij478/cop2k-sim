@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
 <CodeBlocks_workspace_file>
-	<Workspace title="Workspace">
+	<Workspace title="COP2000 Suite">
 		<Project filename="libcop2000/libcop2000.cbp" />
 		<Project filename="libopcode/libopcode.cbp">
 			<Depends filename="libcop2000/libcop2000.cbp" />
@@ -13,5 +13,6 @@
 			<Depends filename="libcop2000/libcop2000.cbp" />
 			<Depends filename="libopcode/libopcode.cbp" />
 		</Project>
+		<Project filename="binutils/disassembler/disassembler.cbp" />
 	</Workspace>
 </CodeBlocks_workspace_file>

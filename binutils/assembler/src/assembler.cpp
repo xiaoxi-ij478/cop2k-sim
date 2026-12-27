@@ -8,8 +8,7 @@ namespace COP2000Sim::Assembler
 {
 std::string Assembler::assemble()
 {
-    parser.parse();
-    std::string buffer(256, '\0');
+    std::string buffer(256, 0);
     unsigned char pos = 0;
     bool stop = false;
 
@@ -60,10 +59,7 @@ std::string Assembler::assemble()
                         case SpecialInstructionType::END:
                             stop = true;
                             break;
-                        case SpecialInstructionType::DATA:
-                            buffer.at(pos++) = std::get<unsigned char>(v.val);
-                            break;
-                        case SpecialInstructionType::STRING_DATA: {
+                        case SpecialInstructionType::DATA: {
                                 std::string d{ std::get<std::string>(std::move(v.val)) };
                                 buffer.replace(pos, pos + d.size(), d);
                                 pos += d.size();
@@ -83,26 +79,4 @@ std::string Assembler::assemble()
 
     return buffer;
 }
-}
-
-#include <iostream>
-#include <fstream>
-
-int main(int argc, char **argv)
-{
-    if (argc < 3) {
-        std::cerr << "usage: as [f.asm] [i.ist]" << std::endl;
-        return 1;
-    }
-
-    std::ifstream asm_ifs{ argv[1] };
-    std::ifstream inst_ifs{ argv[2] };
-
-    if (!asm_ifs || !inst_ifs)
-        return 1;
-
-    COP2000Sim::Opcode::Opcode opcode{ COP2000Sim::Opcode::parse_instruction_file(inst_ifs) };
-    COP2000Sim::Assembler::Assembler as(asm_ifs, opcode);
-    std::ofstream ofs{ "out.o" };
-    ofs << as.assemble();
 }

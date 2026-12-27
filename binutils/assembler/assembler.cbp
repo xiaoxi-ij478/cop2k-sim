@@ -7,7 +7,7 @@
 		<Option compiler="gcc" />
 		<Build>
 			<Target title="Debug">
-				<Option output="bin/Debug/assembler" prefix_auto="1" extension_auto="1" />
+				<Option output="bin/Debug/as" prefix_auto="1" extension_auto="1" />
 				<Option object_output="obj/Debug/" />
 				<Option type="1" />
 				<Option compiler="gcc" />
@@ -16,7 +16,7 @@
 				</Compiler>
 			</Target>
 			<Target title="Release">
-				<Option output="bin/Release/assembler" prefix_auto="1" extension_auto="1" />
+				<Option output="bin/Release/as" prefix_auto="1" extension_auto="1" />
 				<Option object_output="obj/Release/" />
 				<Option type="1" />
 				<Option compiler="gcc" />
@@ -71,6 +71,9 @@
 			<Option glob="2463204832" />
 		</Unit>
 		<Unit filename="src/assembler.cpp">
+			<Option glob="4020246905" />
+		</Unit>
+		<Unit filename="src/main.cpp">
 			<Option glob="4020246905" />
 		</Unit>
 		<Unit filename="src/parser/action_cb.cpp">

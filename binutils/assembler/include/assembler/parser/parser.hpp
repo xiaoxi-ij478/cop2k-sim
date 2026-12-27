@@ -25,6 +25,7 @@ enum class NonTerminalType {
     INNERINST,
     SINST,
     GINST,
+    DATA,
     OPER,
     EXPR,
     OREXPR,
@@ -40,6 +41,7 @@ enum class NonTerminalType {
 using NonTerminalValType = std::variant<
     unsigned char, // {,OR,XOR,AND,SHIFT,AND,MUL,NOT}EXPR
     std::optional<InstructionType>, // INNERINST
+    std::string, // DATA
     Label, // LABEL
     GeneralInstruction, // GINST
     SpecialInstruction, // SINST

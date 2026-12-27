@@ -16,7 +16,6 @@ enum class SpecialInstructionType {
     CONST,
     END,
     DATA,
-    STRING_DATA,
     ORIGIN
 };
 
@@ -44,9 +43,9 @@ struct ConstDefinition {
 
 // *INDENT-OFF*
 using SpecialInstructionValType = std::variant<
-    unsigned char, // DATA, ORIGIN
+    unsigned char, // ORIGIN
     ConstDefinition, // CONST
-    std::string // STRING_DATA
+    std::string // DATA
 >;
 // *INDENT-ON*
 

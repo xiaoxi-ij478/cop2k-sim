@@ -50,9 +50,6 @@ NonTerminal Parser::_action_INST_from_LABEL_INNERINST_NEWLINE(
                 } else if constexpr(std::is_same_v<T, SpecialInstruction>)
                     switch (v.type) {
                         case SpecialInstructionType::DATA:
-                            current_addr++;
-                            break;
-                        case SpecialInstructionType::STRING_DATA:
                             current_addr += std::get<std::string>(v.val).size();
                             break;
                         case SpecialInstructionType::CONST:
@@ -178,22 +175,8 @@ NonTerminal Parser::_action_SINST_from_END(
     };
 }
 
-/// SINST -> DB STRING
-NonTerminal Parser::_action_SINST_from_DB_STRING(
-    const std::vector<GeneratorSymbolType> &arg
-)
-{
-    return NonTerminal{
-        NonTerminalType::SINST,
-        SpecialInstruction{
-            SpecialInstructionType::STRING_DATA,
-            std::get<std::string>(std::get<Terminal>(std::move(arg.at(0))).val)
-        }
-    };
-}
-
-/// SINST -> DB EXPR
-NonTerminal Parser::_action_SINST_from_DB_EXPR(
+/// SINST -> DB DATA
+NonTerminal Parser::_action_SINST_from_DB_DATA(
     const std::vector<GeneratorSymbolType> &arg
 )
 {
@@ -201,7 +184,7 @@ NonTerminal Parser::_action_SINST_from_DB_EXPR(
         NonTerminalType::SINST,
         SpecialInstruction{
             SpecialInstructionType::DATA,
-            std::get<unsigned char>(std::get<NonTerminal>(std::move(arg.at(1))).val)
+            std::get<std::string>(std::get<NonTerminal>(std::move(arg.at(1))).val)
         }
     };
 }
@@ -261,6 +244,50 @@ NonTerminal Parser::_action_GINST_from_IDENTIFIER_OPER_COMMA_OPER(
             std::get<std::string>(std::get<Terminal>(std::move(arg.at(0))).val),
             std::get<Operand>(std::get<NonTerminal>(std::move(arg.at(1))).val),
             std::get<Operand>(std::get<NonTerminal>(std::move(arg.at(3))).val)
+        }
+    };
+}
+
+/// DATA -> DATA COMMA STRING
+NonTerminal Parser::_action_DATA_from_DATA_COMMA_STRING(
+    const std::vector<GeneratorSymbolType> &arg
+)
+{
+    std::string s{ std::get<std::string>(std::get<NonTerminal>(std::move(arg.at(0))).val) };
+    s.append(std::get<std::string>(std::get<Terminal>(std::move(arg.at(2))).val));
+    return NonTerminal{ NonTerminalType::DATA, std::move(s) };
+}
+
+/// DATA -> DATA COMMA EXPR
+NonTerminal Parser::_action_DATA_from_DATA_COMMA_EXPR(
+    const std::vector<GeneratorSymbolType> &arg
+)
+{
+    std::string s{ std::get<std::string>(std::get<NonTerminal>(std::move(arg.at(0))).val) };
+    s.push_back(std::get<unsigned char>(std::get<NonTerminal>(std::move(arg.at(2))).val));
+    return NonTerminal{ NonTerminalType::DATA, std::move(s) };
+}
+
+/// DATA -> STRING
+NonTerminal Parser::_action_DATA_from_STRING(
+    const std::vector<GeneratorSymbolType> &arg
+)
+{
+    return NonTerminal{
+        NonTerminalType::DATA,
+        std::get<std::string>(std::get<Terminal>(std::move(arg.at(0))).val)
+    };
+}
+
+/// DATA -> EXPR
+NonTerminal Parser::_action_DATA_from_EXPR(
+    const std::vector<GeneratorSymbolType> &arg
+)
+{
+    return NonTerminal{
+        NonTerminalType::DATA,
+        std::string{
+            std::get<unsigned char>(std::get<NonTerminal>(std::move(arg.at(0))).val)
         }
     };
 }

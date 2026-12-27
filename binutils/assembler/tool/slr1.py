@@ -152,6 +152,7 @@ LABEL = NonTerminal("LABEL")
 INNERINST = NonTerminal("INNERINST")
 SINST = NonTerminal("SINST")
 GINST = NonTerminal("GINST")
+DATA = NonTerminal("DATA")
 OPER = NonTerminal("OPER")
 EXPR = NonTerminal("EXPR")
 OREXPR = NonTerminal("OREXPR")
@@ -163,8 +164,8 @@ MULEXPR = NonTerminal("MULEXPR")
 NOTEXPR = NonTerminal("NOTEXPR")
 
 non_terminals = [
-    S, PROG, INST, LABEL, INNERINST, SINST, GINST, OPER, EXPR, OREXPR,
-    XOREXPR, ANDEXPR, SHIFTEXPR, ADDEXPR, MULEXPR, NOTEXPR
+    S, PROG, INST, LABEL, INNERINST, SINST, GINST, DATA, OPER,
+    EXPR, OREXPR, XOREXPR, ANDEXPR, SHIFTEXPR, ADDEXPR, MULEXPR, NOTEXPR
 ]
 
 S.add_generator(Generator("S", [PROG]))
@@ -178,12 +179,15 @@ INNERINST.add_generator(Generator("INNERINST", [GINST]))
 INNERINST.add_generator(Generator("INNERINST", []))
 SINST.add_generator(Generator("SINST", [IDENTIFIER, EQU, EXPR]))
 SINST.add_generator(Generator("SINST", [END]))
-SINST.add_generator(Generator("SINST", [DB, STRING]))
-SINST.add_generator(Generator("SINST", [DB, EXPR]))
+SINST.add_generator(Generator("SINST", [DB, DATA]))
 SINST.add_generator(Generator("SINST", [ORG, EXPR]))
 GINST.add_generator(Generator("GINST", [IDENTIFIER]))
 GINST.add_generator(Generator("GINST", [IDENTIFIER, OPER]))
 GINST.add_generator(Generator("GINST", [IDENTIFIER, OPER, COMMA, OPER]))
+DATA.add_generator(Generator("DATA", [DATA, COMMA, STRING]))
+DATA.add_generator(Generator("DATA", [DATA, COMMA, EXPR]))
+DATA.add_generator(Generator("DATA", [STRING]))
+DATA.add_generator(Generator("DATA", [EXPR]))
 OPER.add_generator(Generator("OPER", [A]))
 OPER.add_generator(Generator("OPER", [R0]))
 OPER.add_generator(Generator("OPER", [R1]))
@@ -528,20 +532,20 @@ with open('parser_data.cpp','w') as f:
                 print('        {','ActionType::SHIFT,',f'{v[1:]}u','},',file=f)
         print('    }},',file=f)
     print('}};',file=f)
-##with open('action_cb.cpp','w') as f:
-##    print('#include "parser.hpp"',file=f)
-##    print(file=f)
-##    for i in non_terminals:
-##        for v in i.generators:
-##            print(f'''\
-##/// {str(v)}{"ε" if not v.elements else ""}
-##NonTerminal Parser::_action_{gen_func_name(str(v))}(
-##    const std::vector<GeneratorSymbolType> &
-##)
-##{{
-##    return NonTerminal{{ NonTerminalType::{i.name}, NonTerminalValType{{  }} }};
-##}}
-##''',file=f)
+with open('action_cb.cpp','w') as f:
+    print('#include "parser.hpp"',file=f)
+    print(file=f)
+    for i in non_terminals:
+        for v in i.generators:
+            print(f'''\
+/// {str(v)}{"ε" if not v.elements else ""}
+NonTerminal Parser::_action_{gen_func_name(str(v))}(
+    const std::vector<GeneratorSymbolType> &
+)
+{{
+    return NonTerminal{{ NonTerminalType::{i.name}, NonTerminalValType{{  }} }};
+}}
+''',file=f)
 with open('action_cb.inl','w') as f:
     print('// this will be included in the `Parser` class definition',file=f)
     print(file=f)

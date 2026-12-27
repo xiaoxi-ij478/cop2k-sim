@@ -1,7 +1,7 @@
 // this will be included in the `Parser` class definition
 
-static const std::array<std::array<Action, 35>, 75> ACTION;
-static const std::array<std::array<Action, 16>, 75> GOTO;
+static const std::array<std::array<Action, 35>, 79> ACTION;
+static const std::array<std::array<Action, 17>, 79> GOTO;
 
 NonTerminal _action_S_from_PROG(const std::vector<GeneratorSymbolType> &);
 NonTerminal _action_PROG_from_PROG_INST(const std::vector<GeneratorSymbolType> &);
@@ -14,12 +14,15 @@ NonTerminal _action_INNERINST_from_GINST(const std::vector<GeneratorSymbolType> 
 NonTerminal _action_INNERINST_from_(const std::vector<GeneratorSymbolType> &);
 NonTerminal _action_SINST_from_IDENTIFIER_EQU_EXPR(const std::vector<GeneratorSymbolType> &);
 NonTerminal _action_SINST_from_END(const std::vector<GeneratorSymbolType> &);
-NonTerminal _action_SINST_from_DB_STRING(const std::vector<GeneratorSymbolType> &);
-NonTerminal _action_SINST_from_DB_EXPR(const std::vector<GeneratorSymbolType> &);
+NonTerminal _action_SINST_from_DB_DATA(const std::vector<GeneratorSymbolType> &);
 NonTerminal _action_SINST_from_ORG_EXPR(const std::vector<GeneratorSymbolType> &);
 NonTerminal _action_GINST_from_IDENTIFIER(const std::vector<GeneratorSymbolType> &);
 NonTerminal _action_GINST_from_IDENTIFIER_OPER(const std::vector<GeneratorSymbolType> &);
 NonTerminal _action_GINST_from_IDENTIFIER_OPER_COMMA_OPER(const std::vector<GeneratorSymbolType> &);
+NonTerminal _action_DATA_from_DATA_COMMA_STRING(const std::vector<GeneratorSymbolType> &);
+NonTerminal _action_DATA_from_DATA_COMMA_EXPR(const std::vector<GeneratorSymbolType> &);
+NonTerminal _action_DATA_from_STRING(const std::vector<GeneratorSymbolType> &);
+NonTerminal _action_DATA_from_EXPR(const std::vector<GeneratorSymbolType> &);
 NonTerminal _action_OPER_from_A(const std::vector<GeneratorSymbolType> &);
 NonTerminal _action_OPER_from_R0(const std::vector<GeneratorSymbolType> &);
 NonTerminal _action_OPER_from_R1(const std::vector<GeneratorSymbolType> &);

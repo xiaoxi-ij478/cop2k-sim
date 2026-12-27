@@ -27,6 +27,11 @@ class Assembler
         {
         }
 
+        void parse()
+        {
+            parser.parse();
+        }
+
         std::string assemble();
 };
 }
